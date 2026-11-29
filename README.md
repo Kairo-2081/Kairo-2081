@@ -130,24 +130,6 @@ Eleven topics from array lists to maximum flow: BSTs, AVL trees, heaps, binomial
 
 ### Stats
 
-<p align="center">
-  <img height="165" src="https://github-profile-summary-cards.vercel.app/api/cards/stats?username=Kairo-2081&theme=radical" alt="GitHub stats" />
-  <img height="165" src="https://github-profile-summary-cards.vercel.app/api/cards/repos-per-language?username=Kairo-2081&theme=radical" alt="Top languages" />
-</p>
-
-<p align="center">
-  <img width="60%" src="https://streak-stats.demolab.com/?user=Kairo-2081&theme=radical&hide_border=true" alt="Current streak, longest streak and total contributions" />
-</p>
-
-<p align="center">
-  <img width="75%" src="https://github-profile-summary-cards.vercel.app/api/cards/profile-details?username=Kairo-2081&theme=radical" alt="GitHub profile details and contribution activity" />
-</p>
-
-<p align="center">
-  <img height="165" src="https://github-profile-summary-cards.vercel.app/api/cards/most-commit-language?username=Kairo-2081&theme=radical" alt="Most used languages by commits" />
-  <img height="165" src="https://github-profile-summary-cards.vercel.app/api/cards/productive-time?username=Kairo-2081&theme=radical&utcOffset=6" alt="Productive time of day" />
-</p>
-
 <div align="center">
 
 [![Kairo-2081's 2026 on GitHub](gitshine-wrapped.svg)](https://gitshine.com/wrapped/Kairo-2081)
