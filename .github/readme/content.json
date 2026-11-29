@@ -312,5 +312,11 @@
       "url": "https://csb2-sg-yhv2.onrender.com/",
       "icon": "live"
     }
-  ]
+  ],
+  "quote": {
+    "lines": [
+      "Every dying star leaves behind the light",
+      "for *new ones* to exist."
+    ]
+  }
 }
