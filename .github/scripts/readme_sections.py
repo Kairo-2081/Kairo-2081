@@ -286,6 +286,7 @@ ICON_PATHS = {
     "globe": '<circle cx="8" cy="8" r="6.6" fill="none" stroke="{c}" stroke-width="1.4"/><ellipse cx="8" cy="8" rx="2.9" ry="6.6" fill="none" stroke="{c}" stroke-width="1.2"/><path d="M1.6 8h12.8M2.6 4.6h10.8M2.6 11.4h10.8" stroke="{c}" stroke-width="1.1"/>',
     "linkedin": '<rect width="16" height="16" rx="3.2" fill="#0a66c2"/><rect x="3.3" y="6.3" width="2.1" height="6.4" fill="#fff"/><circle cx="4.35" cy="4.2" r="1.25" fill="#fff"/><path d="M7.2 6.3h2v.95c.35-.6 1.1-1.1 2.15-1.1 1.75 0 2.35 1.1 2.35 2.75v3.8h-2.1V9.3c0-.85-.2-1.5-1-1.5-.85 0-1.3.6-1.3 1.6v3.3H7.2z" fill="#fff"/>',
     "mail": '<rect x=".9" y="2.6" width="14.2" height="10.8" rx="2.2" fill="none" stroke="#ea4335" stroke-width="1.5"/><path d="M1.8 4l6.2 4.6L14.2 4" fill="none" stroke="#ea4335" stroke-width="1.5" stroke-linejoin="round"/>',
+    "play": '<circle cx="8" cy="8" r="7.2" fill="none" stroke="#bc8cff" stroke-opacity="0.55"/><path d="M6.4 5.1v5.8L11 8z" fill="#bc8cff"/>',
     "live": '<circle class="blink" cx="8" cy="8" r="4" fill="{c}"/><circle cx="8" cy="8" r="7" fill="none" stroke="{c}" stroke-opacity="0.35"/>',
 }
 ARROW = '<path d="M0 8L8 0M2.2 0H8v5.8" fill="none" stroke="{c}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>'
@@ -294,7 +295,7 @@ ARROW = '<path d="M0 8L8 0M2.2 0H8v5.8" fill="none" stroke="{c}" stroke-width="1
 def button(link):
     label = link["label"]
     tw = measure(label, "geist-mono-500", 12, 1.6)
-    arrow = link["icon"] == "live"
+    arrow = link["icon"] in ("live", "play")
     w, h = int(tw + 16 + 10 + 2 * 20 + (20 if arrow else 0)), 46
     if link["icon"] == "github":
         ic = icon_image("github", 20, 15, 16)
@@ -403,12 +404,17 @@ def project_card(p, colors, stars, height):
         s, cw = chip(x, cy, tag)
         body.append(s)
         x += cw + 8
+    if p.get("runLive"):
+        lw = measure("RUN LIVE", "geist-mono-500", 10.5, 0.8) + 36
+        body.append(f'<rect x="{w - x0 - lw:.1f}" y="{cy}" width="{lw:.1f}" height="24" rx="12" fill="#8957e5" fill-opacity="0.14" stroke="#bc8cff" stroke-opacity="0.5"/>'
+                    f'<path d="M{w - x0 - lw + 10:.1f} {cy + 7.5}v9l7-4.5z" fill="#bc8cff"/>'
+                    + t(w - x0 - lw + 24, cy + 16, "RUN LIVE", "m", 10.5, "#bc8cff", 0.8))
     if p.get("live"):
         lw = measure("LIVE", "geist-mono-500", 10.5, 0.8) + 34
         body.append(f'<rect x="{w - x0 - lw:.1f}" y="{cy}" width="{lw:.1f}" height="24" rx="12" fill="#2ea043" fill-opacity="0.12" stroke="#2ea043" stroke-opacity="0.5"/>'
                     f'<circle class="blink" cx="{w - x0 - lw + 13:.1f}" cy="{cy + 12}" r="3.5" fill="{GREEN}"/>'
                     + t(w - x0 - lw + 23, cy + 16, "LIVE", "m", 10.5, GREEN, 0.8))
-    label = f'{p["name"]}. {p["description"]} Built with {p["language"]}, {", ".join(p["tags"]).lower()}.' + (" Live site available." if p.get("live") else "")
+    label = f'{p["name"]}. {p["description"]} Built with {p["language"]}, {", ".join(p["tags"]).lower()}.' + (" Live site available." if p.get("live") else "") + (" Can be run live in the browser." if p.get("runLive") else "")
     return panel(w, height, fade("".join(body), 0.05), label, glow=(0.95, 0.0))
 
 

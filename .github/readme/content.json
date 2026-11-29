@@ -116,7 +116,8 @@
         "JAVA 21",
         "JAVAFX",
         "SOCKETS"
-      ]
+      ],
+      "runLive": "https://desktop-k2o54k0.tail3a969c.ts.net/run?repo=Kairo-2081/LibraryManager"
     },
     {
       "name": "Bounce Classic",
@@ -127,7 +128,8 @@
         "IGRAPHICS",
         "OPENGL",
         "SDL2"
-      ]
+      ],
+      "runLive": "https://desktop-k2o54k0.tail3a969c.ts.net/run?repo=Kairo-2081/Bounce-Classic"
     },
     {
       "name": "Data Structures and Algorithms",
@@ -311,6 +313,18 @@
       "label": "CSB 2.0 · LIVE",
       "url": "https://csb2-sg-yhv2.onrender.com/",
       "icon": "live"
+    },
+    {
+      "id": "run-bounce-classic",
+      "label": "BOUNCE CLASSIC · RUN LIVE",
+      "url": "https://desktop-k2o54k0.tail3a969c.ts.net/run?repo=Kairo-2081/Bounce-Classic",
+      "icon": "play"
+    },
+    {
+      "id": "run-bookverse",
+      "label": "BOOKVERSE · RUN LIVE",
+      "url": "https://desktop-k2o54k0.tail3a969c.ts.net/run?repo=Kairo-2081/LibraryManager",
+      "icon": "play"
     }
   ],
   "quote": {

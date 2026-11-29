@@ -39,17 +39,22 @@
 
 <p align="center">
   <a href="https://github.com/Kairo-2081/GoCart"><img src="assets/readme/project-gocart.svg" width="49%" alt="GoCart: multi-vendor e-commerce with the rules in the database. TypeScript, React 19, Express, raw SQL." /></a>
-  <a href="https://github.com/Kairo-2081/LibraryManager"><img src="assets/readme/project-librarymanager.svg" width="49%" alt="BookVerse: library management desktop app. Java 21, JavaFX, sockets." /></a>
+  <a href="https://github.com/Kairo-2081/LibraryManager"><img src="assets/readme/project-librarymanager.svg" width="49%" alt="BookVerse: library management desktop app. Java 21, JavaFX, sockets. Can be run live in the browser." /></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Kairo-2081/Bounce-Classic"><img src="assets/readme/project-bounce-classic.svg" width="49%" alt="Bounce Classic: side-scrolling platformer. C++, iGraphics, OpenGL, SDL2." /></a>
+  <a href="https://github.com/Kairo-2081/Bounce-Classic"><img src="assets/readme/project-bounce-classic.svg" width="49%" alt="Bounce Classic: side-scrolling platformer. C++, iGraphics, OpenGL, SDL2. Can be run live in the browser." /></a>
   <a href="https://github.com/Kairo-2081/DataStructuresAndAlgorithms"><img src="assets/readme/project-datastructuresandalgorithms.svg" width="49%" alt="Data Structures and Algorithms: BUET CSE 106 and 208 coursework. C++17, C." /></a>
 </p>
 
 <p align="center">
   <a href="https://shopniro.onrender.com/"><img src="assets/readme/btn-live-shopniro.svg" height="40" alt="ShopNiro live site" /></a>
   <a href="https://csb2-sg-yhv2.onrender.com/"><img src="assets/readme/btn-live-csb20.svg" height="40" alt="CSB 2.0 live site" /></a>
+</p>
+
+<p align="center">
+  <a href="https://desktop-k2o54k0.tail3a969c.ts.net/run?repo=Kairo-2081/Bounce-Classic"><img src="assets/readme/btn-run-bounce-classic.svg" height="40" alt="Run Bounce Classic live in your browser" /></a>
+  <a href="https://desktop-k2o54k0.tail3a969c.ts.net/run?repo=Kairo-2081/LibraryManager"><img src="assets/readme/btn-run-bookverse.svg" height="40" alt="Run BookVerse live in your browser" /></a>
 </p>
 
 <p align="center">
