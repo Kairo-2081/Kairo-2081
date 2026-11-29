@@ -7,9 +7,10 @@ on:
   push:
     branches: ["**"]
     paths:
-      - .github/scripts/wrapped_card.py
+      - .github/scripts/**
       - .github/workflows/wrapped-card.yml
       - .github/fonts/**
+      - .github/readme/**
 
 permissions:
   contents: write
@@ -36,17 +37,22 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python .github/scripts/wrapped_card.py
 
+      - name: Redraw README sections
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python .github/scripts/readme_sections.py
+
       # Committed as github-actions[bot] so these updates never count as your contributions.
       - name: Commit if changed
         run: |
-          git add -N all-time-graph.svg 2>/dev/null || true
-          if git diff --quiet -- gitshine-wrapped.svg all-time-graph.svg; then
-            echo "Card unchanged."
+          FILES="gitshine-wrapped.svg all-time-graph.svg assets/readme"
+          if [ -z "$(git status --porcelain -- $FILES)" ]; then
+            echo "Nothing changed."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add gitshine-wrapped.svg all-time-graph.svg
+          git add -A -- $FILES
           git commit -m "Update Wrapped card"
           git pull --rebase origin "${{ github.ref_name }}"
           git push origin HEAD:"${{ github.ref_name }}"
