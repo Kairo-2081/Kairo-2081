@@ -17,7 +17,7 @@
 
 <!-- COSMOS QUOTE -->
 <p align="center">
-  <img src="cosmos-quote.svg" width="100%" alt="Every dying star leaves behind the light for new ones to exist." />
+  <img src="assets/readme/quote.svg" width="100%" alt="Every dying star leaves behind the light for new ones to exist." />
 </p>
 
 <p align="center">

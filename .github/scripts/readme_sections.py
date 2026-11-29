@@ -210,6 +210,78 @@ def hero(c, recent):
     return panel(W, H, "\n".join(body), label, extra_css=css)
 
 
+def quote(c):
+    """The cosmos quote: a dying star throwing off light, and the line in serif italic."""
+    import math
+    import random
+    lines = c["quote"]["lines"]
+    H = 300
+    rnd = random.Random(2081)  # fixed seed: the same sky every build
+    body = []
+    # Starfield, denser away from the text, a few of them twinkling.
+    stars = []
+    for k in range(120):
+        x, y = rnd.uniform(14, W - 14), rnd.uniform(14, H - 14)
+        if 300 < x < 900 and 70 < y < 230 and rnd.random() < 0.75:
+            continue
+        r = rnd.choice((0.6, 0.7, 0.8, 1.0, 1.0, 1.3))
+        op = rnd.uniform(0.25, 0.8)
+        if k % 9 == 0:
+            stars.append(f'<circle class="tw" style="animation-delay:{rnd.uniform(0, 4):.2f}s;animation-duration:{rnd.uniform(2.6, 4.8):.2f}s" '
+                         f'cx="{x:.1f}" cy="{y:.1f}" r="{r + 0.3}" fill="#e6edf3" opacity="{op:.2f}"/>')
+        else:
+            stars.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="#c9d1d9" opacity="{op:.2f}"/>')
+    body.append(fade("".join(stars), 0))
+    # Two four-point glints.
+    for gx, gy, gs in ((W - 86, 62, 7), (W - 132, 236, 9)):
+        body.append(f'<path class="tw" style="animation-duration:5s" d="M{gx} {gy - gs}Q{gx} {gy} {gx + gs} {gy}Q{gx} {gy} {gx} {gy + gs}Q{gx} {gy} {gx - gs} {gy}Q{gx} {gy} {gx} {gy - gs}Z" fill="#c9d1d9" opacity="0.7"/>')
+
+    # The star: core, halo, and shells of light rolling outward.
+    sx, sy = 168, H / 2
+    body.append(
+        f'<circle cx="{sx}" cy="{sy}" r="120" fill="url(#halo)"/>'
+        + "".join(f'<circle class="ring" style="animation-delay:{k * 2.2:.1f}s" cx="{sx}" cy="{sy}" r="22" fill="none" '
+                  f'stroke="#9ecbff" stroke-width="1.2"/>' for k in range(3))
+        + f'<circle class="core" cx="{sx}" cy="{sy}" r="30" fill="url(#corona)"/>'
+        + f'<circle cx="{sx}" cy="{sy}" r="7" fill="#ffffff"/>')
+
+    # Quote mark, the line itself, and a hairline under it.
+    qx = 336
+    body.append(fade(f'<text x="{qx - 6}" y="104" class="d" font-size="88" fill="#3fb950" opacity="0.35">“</text>', 0.2))
+    y = 140
+    for i, line in enumerate(lines):
+        size = 40
+        while measure(line.replace("*", ""), "instrument-serif-400i", size, -0.3) > W - qx - 52 and size > 28:
+            size -= 0.5
+        body.append(fade(_quote_line(qx, y + i * 50, line, size), 0.35 + i * 0.18))
+    body.append(fade(f'<line x1="{qx + 2}" y1="{y + len(lines) * 50 - 14}" x2="{qx + 112}" y2="{y + len(lines) * 50 - 14}" stroke="#3fb950" stroke-opacity="0.55"/>', 0.8))
+
+    css = """
+.tw{animation:tw 3.6s ease-in-out infinite}
+.ring{transform-box:fill-box;transform-origin:center;opacity:0;animation:ring 6.6s cubic-bezier(.15,.6,.3,1) infinite}
+.core{transform-box:fill-box;transform-origin:center;animation:breathe 4.4s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.85}50%{opacity:.15}}
+@keyframes ring{0%{opacity:.55;transform:scale(1)}100%{opacity:0;transform:scale(5.2)}}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+@media (prefers-reduced-motion:reduce){.tw,.ring,.core{animation:none}}
+"""
+    defs = ('<defs><radialGradient id="halo"><stop offset="0" stop-color="#58a6ff" stop-opacity="0.34"/>'
+            '<stop offset="0.35" stop-color="#1f6feb" stop-opacity="0.14"/><stop offset="1" stop-color="#1f6feb" stop-opacity="0"/></radialGradient>'
+            '<radialGradient id="corona"><stop offset="0" stop-color="#ffffff"/><stop offset="0.3" stop-color="#cae8ff" stop-opacity="0.9"/>'
+            '<stop offset="1" stop-color="#58a6ff" stop-opacity="0"/></radialGradient>'
+            '<radialGradient id="sky" cx="0.18" cy="0.5" r="0.9"><stop offset="0" stop-color="#132341"/><stop offset="1" stop-color="#0d1117" stop-opacity="0"/></radialGradient></defs>'
+            f'<rect width="{W}" height="{H}" rx="14" fill="url(#sky)"/>')
+    label = " ".join(l.replace("*", "") for l in lines)
+    return panel(W, H, defs + "\n".join(body), label, glow=(0.9, 0.9), extra_css=css)
+
+
+def _quote_line(x, y, line, size):
+    """Whole line in serif italic; *words* get the green accent."""
+    spans = "".join(f'<tspan fill="{GREEN}">{esc(p)}</tspan>' if it else esc(p) for p, it in rich_parts(line))
+    return (f'<text x="{x:.1f}" y="{y:.1f}" class="di" font-size="{size}" letter-spacing="-0.3" fill="#e6edf3" '
+            f'xml:space="preserve">{spans}</text>')
+
+
 ICON_PATHS = {
     "globe": '<circle cx="8" cy="8" r="6.6" fill="none" stroke="{c}" stroke-width="1.4"/><ellipse cx="8" cy="8" rx="2.9" ry="6.6" fill="none" stroke="{c}" stroke-width="1.2"/><path d="M1.6 8h12.8M2.6 4.6h10.8M2.6 11.4h10.8" stroke="{c}" stroke-width="1.1"/>',
     "linkedin": '<rect width="16" height="16" rx="3.2" fill="#0a66c2"/><rect x="3.3" y="6.3" width="2.1" height="6.4" fill="#fff"/><circle cx="4.35" cy="4.2" r="1.25" fill="#fff"/><path d="M7.2 6.3h2v.95c.35-.6 1.1-1.1 2.15-1.1 1.75 0 2.35 1.1 2.35 2.75v3.8h-2.1V9.3c0-.85-.2-1.5-1-1.5-.85 0-1.3.6-1.3 1.6v3.3H7.2z" fill="#fff"/>',
@@ -409,6 +481,7 @@ def build(data=None):
     files = {
         "hero.svg": hero(c, recent),
         "now.svg": now(c),
+        "quote.svg": quote(c),
         "projects-header.svg": header("*Projects*", f'{len(c["projects"]) + 1} REPOS · {sum(stars.get(p["repo"], 0) for p in c["projects"] + [c["featured"]]):,} STARS'),
         "featured.svg": featured(c, stars, gif_b64),
         "stack.svg": stack(c),
