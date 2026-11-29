@@ -156,6 +156,58 @@ query($owner: String!, $name: String!, $author: ID!, $after: String) {
 """
 
 
+PR_ISSUE_QUERY = """
+query($login: String!, $from: DateTime!, $to: DateTime!, $prAfter: String, $isAfter: String) {
+  user(login: $login) {
+    contributionsCollection(from: $from, to: $to) {
+      pullRequestContributions(first: 100, after: $prAfter) {
+        pageInfo { hasNextPage endCursor }
+        nodes { occurredAt }
+      }
+      issueContributions(first: 100, after: $isAfter) {
+        pageInfo { hasNextPage endCursor }
+        nodes { occurredAt }
+      }
+    }
+  }
+}
+"""
+
+
+def quarters(start, end):
+    """Windows of at most one calendar quarter covering start..end."""
+    q = dt.date(start.year, (start.month - 1) // 3 * 3 + 1, 1)
+    while q <= end:
+        nxt = dt.date(q.year + (q.month == 10), (q.month + 2) % 12 + 1, 1)
+        yield max(q, start), min(nxt - dt.timedelta(days=1), end)
+        q = nxt
+
+
+def daily_activity(created, today):
+    """Commits, pull requests and issues per day since the account was created."""
+    commits, prs, issues = Counter(), Counter(), Counter()
+    day = lambda iso: dt.datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(TZ).date().isoformat()
+    for a, b in quarters(created, today):
+        cc = gql(COMMITS_QUERY, a, b)["contributionsCollection"]
+        for repo in cc["commitContributionsByRepository"]:
+            for n in repo["contributions"]["nodes"]:
+                commits[n["occurredAt"][:10]] += n["commitCount"]
+        pr_after = is_after = None
+        pr_done = is_done = False
+        while not (pr_done and is_done):
+            cc = gql(PR_ISSUE_QUERY, a, b, prAfter=pr_after, isAfter=is_after)["contributionsCollection"]
+            for key, counter, done in (("pullRequestContributions", prs, pr_done), ("issueContributions", issues, is_done)):
+                if not done:
+                    for n in cc[key]["nodes"]:
+                        counter[day(n["occurredAt"])] += 1
+            pi, ii = cc["pullRequestContributions"]["pageInfo"], cc["issueContributions"]["pageInfo"]
+            if not pr_done:
+                pr_done, pr_after = not pi["hasNextPage"], pi["endCursor"]
+            if not is_done:
+                is_done, is_after = not ii["hasNextPage"], ii["endCursor"]
+    return dict(commits), dict(prs), dict(issues)
+
+
 def fetch_alltime(today):
     """Everything since the account was created: totals, languages, hours, months."""
     prof = gql(PROFILE_QUERY)
@@ -207,6 +259,7 @@ def fetch_alltime(today):
             if not hist["pageInfo"]["hasNextPage"]:
                 break
             after = hist["pageInfo"]["endCursor"]
+    out["commitDaily"], out["prDaily"], out["issueDaily"] = daily_activity(created, today)
     return out
 
 
@@ -486,6 +539,173 @@ def render(user, year, today):
 ''', total, streak, top_lang
 
 
+GRAPH_OUT = "all-time-graph.svg"
+DASH = ' stroke-dasharray="2 5"'
+
+
+def smooth_path(pts):
+    """Monotone cubic (Fritsch-Carlson) through pts, so cumulative lines never dip."""
+    n = len(pts)
+    if n < 2:
+        return f"M{pts[0][0]:.1f},{pts[0][1]:.1f}" if pts else ""
+    dx = [pts[i + 1][0] - pts[i][0] for i in range(n - 1)]
+    sl = [(pts[i + 1][1] - pts[i][1]) / dx[i] if dx[i] else 0 for i in range(n - 1)]
+    m = [sl[0]] + [0 if sl[i - 1] * sl[i] <= 0 else (sl[i - 1] + sl[i]) / 2 for i in range(1, n - 1)] + [sl[-1]]
+    for i in range(n - 1):
+        if sl[i] == 0:
+            m[i] = m[i + 1] = 0
+        else:
+            a, b = m[i] / sl[i], m[i + 1] / sl[i]
+            h = a * a + b * b
+            if h > 9:
+                t = 3 / h ** 0.5
+                m[i], m[i + 1] = t * a * sl[i], t * b * sl[i]
+    d = [f"M{pts[0][0]:.1f},{pts[0][1]:.1f}"]
+    for i in range(n - 1):
+        (x0, y0), (x1, y1) = pts[i], pts[i + 1]
+        h = dx[i] / 3
+        d.append(f"C{x0 + h:.1f},{y0 + m[i] * h:.1f} {x1 - h:.1f},{y1 - m[i + 1] * h:.1f} {x1:.1f},{y1:.1f}")
+    return "".join(d)
+
+
+def nice_ticks(vmax, most=5):
+    """Smallest round step that covers vmax in at most `most` gridlines."""
+    vmax = max(vmax, 1)
+    mag = 10 ** (len(str(int(vmax))) - 2)
+    for step in (k * mag * 10 ** e for e in range(0, 4) for k in (1, 2, 2.5, 5)):
+        n = -(-vmax // step)
+        if n <= most:
+            n = max(int(n), 2)
+            return [step * i for i in range(n + 1)], step * n
+    return [0, vmax], vmax
+
+
+def short(n):
+    return f"{n / 1000:g}k" if n >= 1000 else f"{n:g}"
+
+
+def render_graph(at, today):
+    """Cumulative all-time activity: contributions, commits and pull requests."""
+    W2, H2 = 956, 470
+    created = dt.date.fromisoformat(at["created"])
+    series = [
+        ("CONTRIBUTIONS", at["days"], "#39d353"),
+        ("COMMITS", at.get("commitDaily", {}), "#58a6ff"),
+        ("PULL REQUESTS", at.get("prDaily", {}), "#bc8cff"),
+    ]
+    # Weekly cumulative samples, plus today as the last point.
+    samples, d = [], created
+    while d < today:
+        samples.append(d)
+        d += dt.timedelta(days=7)
+    samples.append(today)
+    days_total = max((today - created).days, 1)
+    x0, x1, y_top, y_bot = 92, W2 - PAD, 150, 392
+
+    cums = []
+    for _, daily, _ in series:
+        acc, run, i, out = 0, [], 0, []
+        keys = sorted(k for k in daily if k >= created.isoformat())
+        for sd in samples:
+            iso = sd.isoformat()
+            while i < len(keys) and keys[i] <= iso:
+                acc += daily[keys[i]]
+                i += 1
+            out.append(acc)
+        cums.append(out)
+    ticks, top = nice_ticks(max(max(c) for c in cums))
+
+    X = lambda sd: x0 + (x1 - x0) * (sd - created).days / days_total
+    Y = lambda v: y_bot - (y_bot - y_top) * v / top
+
+    faces = "".join(
+        f'@font-face{{font-family:"{fam}";font-weight:{w};src:url(data:font/woff2;base64,{font_b64(f"{file}-{w}")}) format("woff2")}}'
+        for fam, file, ws in (("G", "geist-sans", (600,)), ("GM", "geist-mono", (400, 500))) for w in ws)
+    out = [f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W2}" height="{H2}" viewBox="0 0 {W2} {H2}" role="img" aria-label="{USER}'s all-time activity since {MONTHS[created.month - 1].title()} {created.year}: {", ".join(f"{c[-1]:,} {n.lower()}" for (n, _, _), c in zip(series, cums))}">
+<style>{faces}
+.s{{font-family:"G",sans-serif;font-weight:600}}.m{{font-family:"GM",monospace;font-weight:500}}.h{{font-family:"GM",monospace;font-weight:400}}
+.f{{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}}
+.ln{{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.8s cubic-bezier(.5,0,.15,1) forwards}}
+.ar{{animation:fade 1.2s ease-out both}}
+.dt{{transform-box:fill-box;transform-origin:center;animation:pop .45s cubic-bezier(.2,.8,.2,1.4) both}}
+.p{{opacity:0;transform-box:fill-box;transform-origin:center;animation:ping 2.4s ease-out 2.6s infinite}}
+@keyframes rise{{from{{opacity:0;transform:translateY(8px)}}to{{opacity:1;transform:none}}}}
+@keyframes draw{{to{{stroke-dashoffset:0}}}}
+@keyframes fade{{from{{opacity:0}}to{{opacity:1}}}}
+@keyframes pop{{from{{opacity:0;transform:scale(0)}}to{{opacity:1;transform:none}}}}
+@keyframes ping{{0%{{opacity:.8;transform:scale(1)}}70%,100%{{opacity:0;transform:scale(3)}}}}
+@media (prefers-reduced-motion:reduce){{.f,.ar,.dt,.p{{animation:none}}.ln{{animation:none;stroke-dashoffset:0}}}}</style>
+<defs>
+<radialGradient id="gglow" cx="0.85" cy="0.2" r="0.6"><stop offset="0" stop-color="#2ea043" stop-opacity="0.09"/><stop offset="1" stop-color="#2ea043" stop-opacity="0"/></radialGradient>
+<filter id="blur" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+<clipPath id="plot"><rect x="{x0}" y="{y_top - 12}" width="{x1 - x0 + 12}" height="{y_bot - y_top + 14}"/></clipPath>
+</defs>
+<rect width="{W2}" height="{H2}" rx="14" fill="#0d1117"/>
+<rect width="{W2}" height="{H2}" rx="14" fill="url(#gglow)"/>
+<rect x="0.5" y="0.5" width="{W2 - 1}" height="{H2 - 1}" rx="13.5" fill="none" stroke="#f0f6fc" stroke-opacity="0.08"/>
+<g class="f"><text x="{PAD}" y="66" class="s" font-size="22" letter-spacing="-0.4" fill="#f0f6fc">All-time activity</text>
+<text x="{PAD}" y="91" class="m" font-size="11" letter-spacing="1.6" fill="#7d8590">CUMULATIVE · SINCE {MONTHS[created.month - 1]} {created.year}</text></g>''']
+
+    # Legend: totals, right-aligned
+    lx = W2 - PAD
+    legend = []
+    for k, ((name, _, col), c) in enumerate(reversed(list(zip(series, cums)))):
+        val = f"{c[-1]:,}"
+        w = max(measure(val, "geist-sans-600", 24, -0.6), measure(name, "geist-mono-500", 10, 1.3) + 14)
+        lx -= w
+        legend.append(f'<g class="f" style="animation-delay:{0.1 + (len(series) - 1 - k) * 0.08:.2f}s">'
+                      f'<text x="{lx:.1f}" y="68" class="s" font-size="24" letter-spacing="-0.6" fill="#f0f6fc">{val}</text>'
+                      f'<circle cx="{lx + 3.5:.1f}" cy="87.5" r="3.5" fill="{col}"/>'
+                      f'<text x="{lx + 14:.1f}" y="91" class="m" font-size="10" letter-spacing="1.3" fill="#7d8590">{name}</text></g>')
+        lx -= 40
+    out += legend
+
+    # Grid and y labels
+    for t in ticks:
+        y = Y(t)
+        out.append(f'<line x1="{x0}" y1="{y:.1f}" x2="{x1}" y2="{y:.1f}" stroke="#f0f6fc" stroke-opacity="{0.10 if t == 0 else 0.05}"'
+                   f'{"" if t == 0 else DASH}/>')
+        out.append(f'<text x="{x0 - 14}" y="{y + 3.5:.1f}" class="h" font-size="10.5" text-anchor="end" fill="#484f58">{short(t)}</text>')
+
+    # Month labels along the bottom (thinned to fit)
+    months, m = [], dt.date(created.year, created.month, 1)
+    while m <= today:
+        if m >= created.replace(day=1):
+            months.append(m)
+        m = dt.date(m.year + (m.month == 12), m.month % 12 + 1, 1)
+    step = max(1, -(-len(months) // 8))
+    for k, mm in enumerate(months):
+        x = X(max(mm, created))
+        if k % step or x > x1 - 30:
+            continue
+        lab = MONTHS[mm.month - 1] if (mm.month != 1 and k) else f"{MONTHS[mm.month - 1]} {mm.year % 100:02d}"
+        out.append(f'<text x="{x:.1f}" y="{y_bot + 26}" class="h" font-size="10.5" letter-spacing="0.8" fill="#484f58">{lab}</text>')
+    out.append(f'<text x="{x1}" y="{y_bot + 26}" class="m" font-size="10.5" letter-spacing="0.8" text-anchor="end" fill="#7d8590">TODAY</text>')
+
+    # Lines: area under the top series, a soft glow, then the crisp line and an end dot.
+    plot = ['<g clip-path="url(#plot)">']
+    for k, ((name, _, col), c) in enumerate(zip(series, cums)):
+        pts = [(X(sd), Y(v)) for sd, v in zip(samples, c)]
+        path = smooth_path(pts)
+        gid = f"ga{k}"
+        out.append(f'<defs><linearGradient id="{gid}" x1="0" y1="0" x2="0" y2="1">'
+                   f'<stop offset="0" stop-color="{col}" stop-opacity="{0.28 if k == 0 else 0.12}"/>'
+                   f'<stop offset="1" stop-color="{col}" stop-opacity="0"/></linearGradient></defs>')
+        delay = 0.35 + k * 0.18
+        plot.append(f'<path class="ar" style="animation-delay:{delay + 0.9:.2f}s" d="{path}L{pts[-1][0]:.1f},{y_bot}L{pts[0][0]:.1f},{y_bot}Z" fill="url(#{gid})"/>')
+        plot.append(f'<path class="ln" style="animation-delay:{delay:.2f}s" pathLength="1" d="{path}" fill="none" stroke="{col}" '
+                    f'stroke-width="6" stroke-opacity="0.35" filter="url(#blur)"/>')
+        plot.append(f'<path class="ln" style="animation-delay:{delay:.2f}s" pathLength="1" d="{path}" fill="none" stroke="{col}" '
+                    f'stroke-width="{2.4 if k == 0 else 2}" stroke-linecap="round" stroke-linejoin="round"/>')
+        ex, ey = pts[-1]
+        plot.append(f'<circle class="p" cx="{ex:.1f}" cy="{ey:.1f}" r="4" fill="none" stroke="{col}" stroke-width="1.5"/>'
+                    f'<circle class="dt" style="animation-delay:{delay + 1.7:.2f}s" cx="{ex:.1f}" cy="{ey:.1f}" r="4.5" fill="{col}" stroke="#0d1117" stroke-width="2"/>')
+    plot.append("</g>")
+    out += plot
+    out.append("</svg>\n")
+    return "\n".join(out)
+
+
 def main():
     today = dt.datetime.now(TZ).date()
     year = today.year
@@ -497,6 +717,8 @@ def main():
         user = fetch(year, today)
     svg, total, streak, lang = render(user, year, today)
     open(OUT, "w", encoding="utf-8").write(svg)
+    if user.get("alltime"):
+        open(GRAPH_OUT, "w", encoding="utf-8").write(render_graph(user["alltime"], today))
     print(f"{year}: {total} contributions, {streak} day streak, top language {lang}")
 
 
