@@ -48,6 +48,10 @@ Open to internships, hackathons, case competitions, and full-stack roles.
 
 ### Projects
 
+**[LiveNiro](https://github.com/Kairo-2081/LiveNiro)** · Your project, running in its README<br>
+A GitHub Action that builds a game, desktop app, web app or console program on a headless Linux runner, plays it with a short input script (or tours every page on its own), and puts a GIF of it running at the top of the README, re-recorded on every push. Detects and builds C and C++ (SFML, SDL2, raylib, Qt, iGraphics), Java (JavaFX, Swing), Python, Rust, Go, .NET, Electron, Godot and most web frameworks with no config. Bounce Classic and BookVerse below are recorded by it.<br>
+<sub>Bash · GitHub Actions · Xvfb · xdotool · FFmpeg · Playwright · MIT licence</sub>
+
 **[ShopNiro](https://github.com/Kairo-2081/ShopNiro)** · Multi-vendor marketplace for Bangladesh<br>
 Customers, sellers, delivery riders and admins share one order journey: checkout with cash on delivery, bKash or SSLCOMMERZ; sellers and riders approved by an admin; deliveries confirmed with a code the rider reads out; refunds and payouts on an append-only ledger; and a Groq-powered shopping assistant. Runs on the web, Android (Capacitor) and desktop (Electron), in English and Bangla.<br>
 <sub>React · TypeScript · Express · PostgreSQL · Playwright · <a href="https://shopniro.onrender.com/">Live site</a></sub>
