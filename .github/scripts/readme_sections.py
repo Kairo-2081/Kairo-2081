@@ -216,8 +216,11 @@ def header(title, note):
     return panel(W, 80, body, f"{title}. {note.title()}", glow=(0.9, 0.5))
 
 
+MIN_STARS = 3  # below this a count reads as "unused", so leave it off the card
+
+
 def stars_text(n):
-    return f"★ {n:,}" if n is not None else ""
+    return f"★ {n:,}" if n is not None and n >= MIN_STARS else ""
 
 
 def featured(c, stars, gif_b64):
@@ -229,7 +232,7 @@ def featured(c, stars, gif_b64):
     body = [fade(t(lx, 66, f["kicker"], "m", 11, "#bc8cff", 1.8), 0)]
     st = stars.get(f["repo"])
     body.append(fade(t(lx, 112, f["name"], "s", 34, TEXT, -1.2)
-                     + (t(lx + measure(f["name"], "geist-sans-600", 34, -1.2) + 14, 112, stars_text(st), "m", 12, MUTED, 0.6) if st is not None else ""), 0.06))
+                     + (t(lx + measure(f["name"], "geist-sans-600", 34, -1.2) + 14, 112, stars_text(st), "m", 12, MUTED, 0.6) if stars_text(st) else ""), 0.06))
     body.append(fade(t(lx, 140, f["tagline"], "n", 16, TEXT, -0.1), 0.1))
     body.append(fade("".join(t(lx, 172 + k * 21, line, "n", 13.5, SUB) for k, line in enumerate(dl)), 0.14))
     x, chips = lx, []
@@ -259,7 +262,7 @@ def project_card(p, colors, stars, height):
     for k, line in enumerate(title_lines):
         body.append(t(x0, 50 + k * 26, line, "s", 21, TEXT, -0.5))
     st = stars.get(p["repo"])
-    if st is not None:
+    if stars_text(st):
         body.append(t(w - x0, 50, stars_text(st), "m", 12, MUTED, 0.6, "end"))
     y = 50 + (len(title_lines) - 1) * 26 + 30
     for k, line in enumerate(wrap(p["description"], "geist-sans-500", 14, w - 2 * x0)):
