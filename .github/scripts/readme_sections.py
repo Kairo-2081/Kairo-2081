@@ -367,7 +367,7 @@ def featured(c, stars, gif_b64):
     gx, gy = W - 44 - gw, (H - gh) / 2
     body.append(fade(f'<clipPath id="gif"><rect x="{gx}" y="{gy}" width="{gw}" height="{gh}" rx="10"/></clipPath>'
                      f'<image x="{gx}" y="{gy}" width="{gw}" height="{gh}" preserveAspectRatio="xMidYMid slice" clip-path="url(#gif)" '
-                     f'href="data:image/gif;base64,{gif_b64}"/>'
+                     f'href="data:image/webp;base64,{gif_b64}"/>'
                      f'<rect x="{gx}" y="{gy}" width="{gw}" height="{gh}" rx="10" fill="none" stroke="#f0f6fc" stroke-opacity="0.12"/>', 0.25))
     label = f'{f["name"]}: {f["tagline"]} {f["description"]}'
     return panel(W, H, "\n".join(body), label, glow=(0.3, 0.1))
@@ -463,6 +463,34 @@ def recognition(c):
     return panel(W, H, "\n".join(body), label, glow=(0.1, 0.1))
 
 
+HERO_GIF = "https://raw.githubusercontent.com/Kairo-2081/LiveNiro/main/docs/media/hero.gif"
+HERO_WEBP = OUT / "liveniro-hero.webp"
+
+
+def liveniro_video(offline=False):
+    """LiveNiro's latest hero recording, full size, as lossless animated WebP.
+
+    WebP keeps the recording sharp at a smaller size than the GIF. If the download
+    fails, the copy from the last successful run is used.
+    """
+    if not offline:
+        try:
+            import io
+            import urllib.request
+            from PIL import Image, ImageSequence
+            with urllib.request.urlopen(HERO_GIF, timeout=60) as r:
+                gif = Image.open(io.BytesIO(r.read()))
+            frames = [f.convert("RGB") for f in ImageSequence.Iterator(gif)]
+            gif.seek(0)
+            durs = [f.info.get("duration", 100) for f in ImageSequence.Iterator(gif)]
+            OUT.mkdir(parents=True, exist_ok=True)
+            frames[0].save(HERO_WEBP, save_all=True, append_images=frames[1:], duration=durs,
+                           loop=0, lossless=True, method=4)
+        except Exception as e:  # keep the last good copy
+            print(f"Could not refresh LiveNiro's recording ({e}); using the saved one.")
+    return base64.b64encode(HERO_WEBP.read_bytes()).decode()
+
+
 # ---------------------------------------------------------------- data + build
 
 def fetch_live(today):
@@ -482,7 +510,7 @@ def build(data=None):
         stars, recent = fetch_live(today)
     # Pad weeks to 7 days so the hero grid stays rectangular.
     recent = [wk + [0] * (7 - len(wk)) if len(wk) < 7 else wk for wk in recent]
-    gif_b64 = base64.b64encode((SRC / "liveniro-hero.gif").read_bytes()).decode()
+    gif_b64 = liveniro_video(offline=bool(data))
     OUT.mkdir(parents=True, exist_ok=True)
     files = {
         "hero.svg": hero(c, recent),
