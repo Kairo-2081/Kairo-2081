@@ -7,7 +7,7 @@ on:
   push:
     branches: ["**"]
     paths:
-      - .github/scripts/wrapped_card.py
+      - .github/scripts/**
       - .github/workflows/wrapped-card.yml
       - .github/fonts/**
       - .github/readme/**
