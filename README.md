@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/readme/now.svg" width="100%" alt="Now. Studying B.Sc. in Computer Science and Engineering at BUET (2025 to 2029, 2nd year). Online Instructor and Question Setter / Proofreader at Achieve EdTech. Independent tutor and mentor since 2025. Open to internships, hackathons, case competitions and full-stack roles." />
+  <img src="assets/readme/now.svg" width="100%" alt="Now. Studying B.Sc. in CSE at BUET, 2nd year, class of 2029. Instructor and question setter at Achieve EdTech: problem-solving masterclasses and Maths/Physics assessments for engineering admission. Independent tutor and mentor since 2025. Open to internships, hackathons and full-stack roles." />
 </p>
 
 <p align="center">
@@ -48,7 +48,8 @@
 </p>
 
 <p align="center">
-  <sub>Live sites: <a href="https://shopniro.onrender.com/">ShopNiro</a> · <a href="https://csb2-sg-yhv2.onrender.com/">CSB 2.0</a></sub>
+  <a href="https://shopniro.onrender.com/"><img src="assets/readme/btn-live-shopniro.svg" height="40" alt="ShopNiro live site" /></a>
+  <a href="https://csb2-sg-yhv2.onrender.com/"><img src="assets/readme/btn-live-csb20.svg" height="40" alt="CSB 2.0 live site" /></a>
 </p>
 
 <p align="center">

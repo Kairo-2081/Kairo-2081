@@ -1,65 +1,316 @@
 {
   "hero": {
     "kicker": "CSE · BUET · DHAKA",
-    "name": "Raian Rashid Mayel",
+    "name": "Raian Rashid *Mayel*",
     "pitch": "Full-stack developer, educator and case-competition finalist.",
     "building_prefix": "> building ",
-    "building": ["LiveNiro", "ShopNiro", "CSB 2.0"]
+    "building": [
+      "LiveNiro",
+      "ShopNiro",
+      "CSB 2.0"
+    ]
   },
   "links": [
-    {"id": "portfolio", "label": "PORTFOLIO", "url": "https://kairo-2081.github.io/portfolio/", "icon": "globe"},
-    {"id": "linkedin", "label": "LINKEDIN", "url": "https://www.linkedin.com/in/kairo2081/", "icon": "linkedin"},
-    {"id": "email", "label": "EMAIL", "url": "mailto:2405010@ugrad.cse.buet.ac.bd", "icon": "mail"},
-    {"id": "github", "label": "GITHUB", "url": "https://github.com/Kairo-2081", "icon": "github"}
+    {
+      "id": "portfolio",
+      "label": "PORTFOLIO",
+      "url": "https://kairo-2081.github.io/portfolio/",
+      "icon": "globe"
+    },
+    {
+      "id": "linkedin",
+      "label": "LINKEDIN",
+      "url": "https://www.linkedin.com/in/kairo2081/",
+      "icon": "linkedin"
+    },
+    {
+      "id": "email",
+      "label": "EMAIL",
+      "url": "mailto:2405010@ugrad.cse.buet.ac.bd",
+      "icon": "mail"
+    },
+    {
+      "id": "github",
+      "label": "GITHUB",
+      "url": "https://github.com/Kairo-2081",
+      "icon": "github"
+    }
   ],
   "now": {
-    "status": "OPEN TO INTERNSHIPS · HACKATHONS · CASE COMPETITIONS · FULL-STACK ROLES",
+    "status": "OPEN TO INTERNSHIPS · HACKATHONS · FULL-STACK ROLES",
     "rows": [
-      {"label": "STUDYING", "title": "B.Sc. in Computer Science and Engineering, BUET",
-       "detail": "Bangladesh University of Engineering and Technology, 2025 to 2029. Currently in my 2nd year."},
-      {"label": "TEACHING", "title": "Online Instructor and Question Setter / Proofreader · Achieve EdTech",
-       "detail": "Part-time at an edtech platform for engineering admission preparation. I record problem-solving masterclasses and write Mathematics and Physics assessments for the admission batch."},
-      {"label": "MENTORING", "title": "Independent tutor and mentor · since 2025",
-       "detail": "Private tutoring in Mathematics, Physics, Chemistry and Science up to SSC level, remote mentoring for engineering admission candidates, and a first-year Computer Science course taught to a UCLA student."}
+      {
+        "label": "STUDYING",
+        "title": "B.Sc. in CSE *at* BUET",
+        "detail": "2nd year, class of 2029."
+      },
+      {
+        "label": "TEACHING",
+        "title": "Instructor & question setter *at* Achieve EdTech",
+        "detail": "Problem-solving masterclasses and Maths/Physics assessments for engineering admission."
+      },
+      {
+        "label": "MENTORING",
+        "title": "Independent tutor & mentor *since* 2025",
+        "detail": "SSC science, admission candidates, and a first-year CS course for a UCLA student."
+      }
     ]
   },
   "featured": {
-    "name": "LiveNiro", "repo": "LiveNiro", "kicker": "FEATURED · OPEN SOURCE",
+    "name": "LiveNiro",
+    "repo": "LiveNiro",
+    "kicker": "FEATURED · OPEN SOURCE",
     "tagline": "Your project, running in its README.",
-    "description": "A GitHub Action that builds a game, desktop app, web app or console program, plays it on a virtual screen and puts a GIF of it running at the top of the README, re-recorded on every push. Zero config for C/C++, Java, Python, Rust, Go, .NET, Godot and most web frameworks.",
-    "tags": ["Bash", "GITHUB ACTIONS", "FFMPEG", "PLAYWRIGHT", "MIT"],
+    "description": "A GitHub Action that builds your game, desktop app, web app or console program, plays it on a virtual screen and puts a GIF of it running in your README, on every push.",
+    "tags": [
+      "Bash",
+      "GITHUB ACTIONS",
+      "FFMPEG",
+      "PLAYWRIGHT",
+      "MIT"
+    ],
     "language": "Bash"
   },
   "projects": [
-    {"name": "ShopNiro", "repo": "ShopNiro", "live": "https://shopniro.onrender.com/", "language": "TypeScript",
-     "description": "Multi-vendor marketplace for Bangladesh. Cash on delivery, bKash and SSLCOMMERZ checkout, admin-approved sellers and riders, delivery codes, an append-only ledger and a Groq shopping assistant. Web, Android and desktop, in English and Bangla.",
-     "tags": ["REACT", "EXPRESS", "POSTGRESQL"]},
-    {"name": "CSB 2.0", "repo": "CSB2.0", "live": "https://csb2-sg-yhv2.onrender.com/", "language": "TypeScript",
-     "description": "Ten campus services for BUET students behind one university-email sign-in: notices, lost and found, a marketplace, blood donors and more. Every access rule lives in PL/pgSQL in a single schema file. Being prepared for a pilot.",
-     "tags": ["REACT", "EXPRESS", "PL/PGSQL"]},
-    {"name": "GoCart", "repo": "GoCart", "language": "TypeScript",
-     "description": "Multi-vendor e-commerce with the rules in the database. 58 SQL functions, 8 triggers and a stored procedure: checkout locks the cart, checks stock and takes it in one transaction, and a trigger blocks suspended sellers.",
-     "tags": ["REACT 19", "EXPRESS", "RAW SQL"]},
-    {"name": "BookVerse", "repo": "LibraryManager", "language": "Java",
-     "description": "Library management desktop app: catalogue, members, issuing with a three-book limit, daily overdue fines and a socket-based chat room. Everything is saved to plain-text files, so it needs nothing but Java.",
-     "tags": ["JAVA 21", "JAVAFX", "SOCKETS"]},
-    {"name": "Bounce Classic", "repo": "Bounce-Classic", "language": "C++",
-     "description": "Side-scrolling platformer: roll and jump a ball through three levels of blocks, spikes and spiders, with health, a saved game and a leaderboard of top scores.",
-     "tags": ["IGRAPHICS", "OPENGL", "SDL2"]},
-    {"name": "Data Structures and Algorithms", "repo": "DataStructuresAndAlgorithms", "language": "C++",
-     "description": "BUET CSE 106 and 208 coursework, eleven topics from array lists to maximum flow: AVL trees, binomial heaps, hashing, graph components, edit distance and Ford-Fulkerson, with sample inputs and outputs.",
-     "tags": ["C++17", "C"]}
+    {
+      "name": "ShopNiro",
+      "repo": "ShopNiro",
+      "live": "https://shopniro.onrender.com/",
+      "language": "TypeScript",
+      "description": "Multi-vendor marketplace for Bangladesh: COD, bKash and SSLCOMMERZ checkout, rider delivery codes, an append-only ledger and a Groq shopping assistant. Web, Android and desktop.",
+      "tags": [
+        "REACT",
+        "EXPRESS",
+        "POSTGRESQL"
+      ]
+    },
+    {
+      "name": "CSB 2.0",
+      "repo": "CSB2.0",
+      "live": "https://csb2-sg-yhv2.onrender.com/",
+      "language": "TypeScript",
+      "description": "Ten campus services behind one BUET sign-in, from notices and lost & found to blood donors. Every access rule lives in PL/pgSQL.",
+      "tags": [
+        "REACT",
+        "EXPRESS",
+        "PL/PGSQL"
+      ]
+    },
+    {
+      "name": "GoCart",
+      "repo": "GoCart",
+      "language": "TypeScript",
+      "description": "Multi-vendor e-commerce with the rules in the database: 58 SQL functions, 8 triggers and a stored procedure guard stock, sellers and orders.",
+      "tags": [
+        "REACT 19",
+        "EXPRESS",
+        "RAW SQL"
+      ]
+    },
+    {
+      "name": "BookVerse",
+      "repo": "LibraryManager",
+      "language": "Java",
+      "description": "JavaFX library manager with issuing limits, overdue fines and a socket chat room, saved to plain files so it needs nothing but Java.",
+      "tags": [
+        "JAVA 21",
+        "JAVAFX",
+        "SOCKETS"
+      ]
+    },
+    {
+      "name": "Bounce Classic",
+      "repo": "Bounce-Classic",
+      "language": "C++",
+      "description": "Side-scrolling platformer: three levels of blocks, spikes and spiders, with health, saved games and a top-score leaderboard.",
+      "tags": [
+        "IGRAPHICS",
+        "OPENGL",
+        "SDL2"
+      ]
+    },
+    {
+      "name": "Data Structures and Algorithms",
+      "repo": "DataStructuresAndAlgorithms",
+      "language": "C++",
+      "description": "BUET CSE 106 and 208 coursework: eleven topics from array lists to maximum flow, with sample inputs and outputs.",
+      "tags": [
+        "C++17",
+        "C"
+      ]
+    }
   ],
   "stack": [
-    {"label": "LANGUAGES", "items": [["TypeScript", "typescript"], ["JavaScript", "javascript"], ["Java", "java"], ["C++", "cplusplus"], ["C", "c"], ["LaTeX", "latex"]]},
-    {"label": "FRONTEND", "items": [["React", "react"], ["Next.js", "nextdotjs"], ["Tailwind CSS", "tailwindcss"], ["Vite", "vitejs"], ["JavaFX", "java"]]},
-    {"label": "BACKEND · DATA", "items": [["Node.js", "nodejs"], ["Express", "express"], ["FastAPI", "fastapi"], ["PostgreSQL", "postgresql"], ["SQLite", "sqlite"], ["Supabase", "supabase"], ["Firebase", "firebase"], ["JWT", "jsonwebtokens"]]},
-    {"label": "CLOUD · TOOLS", "items": [["Docker", "docker"], ["Google Cloud", "googlecloud"], ["Vercel", "vercel"], ["Render", "render"], ["Oracle Cloud", "oracle"], ["Gradle", "gradle"], ["Arduino", "arduino"], ["Canva", "canva"]]}
+    {
+      "label": "LANGUAGES",
+      "items": [
+        [
+          "TypeScript",
+          "typescript"
+        ],
+        [
+          "JavaScript",
+          "javascript"
+        ],
+        [
+          "Java",
+          "java"
+        ],
+        [
+          "C++",
+          "cplusplus"
+        ],
+        [
+          "C",
+          "c"
+        ],
+        [
+          "LaTeX",
+          "latex"
+        ]
+      ]
+    },
+    {
+      "label": "FRONTEND",
+      "items": [
+        [
+          "React",
+          "react"
+        ],
+        [
+          "Next.js",
+          "nextdotjs"
+        ],
+        [
+          "Tailwind CSS",
+          "tailwindcss"
+        ],
+        [
+          "Vite",
+          "vitejs"
+        ],
+        [
+          "JavaFX",
+          "java"
+        ]
+      ]
+    },
+    {
+      "label": "BACKEND · DATA",
+      "items": [
+        [
+          "Node.js",
+          "nodejs"
+        ],
+        [
+          "Express",
+          "express"
+        ],
+        [
+          "FastAPI",
+          "fastapi"
+        ],
+        [
+          "PostgreSQL",
+          "postgresql"
+        ],
+        [
+          "SQLite",
+          "sqlite"
+        ],
+        [
+          "Supabase",
+          "supabase"
+        ],
+        [
+          "Firebase",
+          "firebase"
+        ],
+        [
+          "JWT",
+          "jsonwebtokens"
+        ]
+      ]
+    },
+    {
+      "label": "CLOUD · TOOLS",
+      "items": [
+        [
+          "Docker",
+          "docker"
+        ],
+        [
+          "Google Cloud",
+          "googlecloud"
+        ],
+        [
+          "Vercel",
+          "vercel"
+        ],
+        [
+          "Render",
+          "render"
+        ],
+        [
+          "Oracle Cloud",
+          "oracle"
+        ],
+        [
+          "Gradle",
+          "gradle"
+        ],
+        [
+          "Arduino",
+          "arduino"
+        ],
+        [
+          "Canva",
+          "canva"
+        ]
+      ]
+    }
   ],
   "recognition": [
-    {"kind": "GRAND FINALIST", "big": "Top 8", "small": "/ 25 teams", "title": "BUET ME Mechathon", "detail": "NASA space debris removal problem"},
-    {"kind": "GRAND FINALIST", "big": "Top 8", "small": "/ 20 teams", "title": "BUET CSE Hackathon", "detail": "Cross-university student networking platform"},
-    {"kind": "DIVISIONAL", "big": "4th", "small": "place", "title": "Bangladesh Physics Olympiad", "detail": "2024"}
+    {
+      "kind": "GRAND FINALIST",
+      "big": "Top 8",
+      "small": "/ 25 teams",
+      "title": "BUET ME Mechathon",
+      "detail": "NASA space debris removal problem"
+    },
+    {
+      "kind": "GRAND FINALIST",
+      "big": "Top 8",
+      "small": "/ 20 teams",
+      "title": "BUET CSE Hackathon",
+      "detail": "Cross-university student networking platform"
+    },
+    {
+      "kind": "DIVISIONAL",
+      "big": "4th",
+      "small": "place",
+      "title": "Bangladesh Physics Olympiad",
+      "detail": "2024"
+    }
   ],
-  "languageColors": {"TypeScript": "#3178c6", "Java": "#b07219", "C++": "#f34b7d", "Bash": "#89e051"}
+  "languageColors": {
+    "TypeScript": "#3178c6",
+    "Java": "#b07219",
+    "C++": "#f34b7d",
+    "Bash": "#89e051"
+  },
+  "liveLinks": [
+    {
+      "id": "live-shopniro",
+      "label": "SHOPNIRO · LIVE",
+      "url": "https://shopniro.onrender.com/",
+      "icon": "live"
+    },
+    {
+      "id": "live-csb20",
+      "label": "CSB 2.0 · LIVE",
+      "url": "https://csb2-sg-yhv2.onrender.com/",
+      "icon": "live"
+    }
+  ]
 }
