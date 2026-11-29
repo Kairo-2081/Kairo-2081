@@ -19,6 +19,7 @@ SRC = ROOT / ".github" / "readme"
 OUT = ROOT / "assets" / "readme"
 W = 956
 GREEN, MUTED, FAINT, TEXT, SUB, LINE = "#3fb950", "#7d8590", "#484f58", "#f0f6fc", "#9da7b3", "#21262d"
+BODY = "#b1bac4"
 
 STARS_QUERY = """
 query($login: String!) {
@@ -31,20 +32,25 @@ query($login: String!) {
 
 # ---------------------------------------------------------------- shared drawing helpers
 
-FONT_FILES = {"s": ("G", "geist-sans", 600), "n": ("G", "geist-sans", 500), "m": ("GM", "geist-mono", 500), "h": ("GM", "geist-mono", 400)}
+FONT_FILES = {  # css class -> (family, file, weight, style)
+    "s": ("G", "geist-sans-600", 600, "normal"), "n": ("G", "geist-sans-500", 500, "normal"),
+    "m": ("GM", "geist-mono-500", 500, "normal"), "h": ("GM", "geist-mono-400", 400, "normal"),
+    "d": ("IS", "instrument-serif-400", 400, "normal"), "di": ("IS", "instrument-serif-400i", 400, "italic"),
+}
 
 
 def faces(body):
-    """Embed only the font weights this image actually uses."""
-    used = set(re.findall(r'class="(?:[^"]* )?([snmh])(?: [^"]*)?"', body))
+    """Embed only the fonts this image actually uses."""
+    used = {tok for cls in re.findall(r'class="([^"]+)"', body) for tok in cls.split()}
     return "".join(
-        f'@font-face{{font-family:"{fam}";font-weight:{w};src:url(data:font/woff2;base64,{font_b64(f"{file}-{w}")}) format("woff2")}}'
-        for fam, file, w in (FONT_FILES[k] for k in sorted(used)))
+        f'@font-face{{font-family:"{fam}";font-weight:{w};font-style:{st};src:url(data:font/woff2;base64,{font_b64(file)}) format("woff2")}}'
+        for k, (fam, file, w, st) in FONT_FILES.items() if k in used)
 
 
 CSS = """
 .s{font-family:"G",sans-serif;font-weight:600}.n{font-family:"G",sans-serif;font-weight:500}
 .m{font-family:"GM",monospace;font-weight:500}.h{font-family:"GM",monospace;font-weight:400}
+.d{font-family:"IS",serif;font-weight:400}.di{font-family:"IS",serif;font-weight:400;font-style:italic}
 .f{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
 .c{transform-box:fill-box;transform-origin:center;animation:pop .5s cubic-bezier(.2,.8,.2,1) both}
 .ty{transform-box:fill-box;transform-origin:0 50%}
@@ -86,6 +92,43 @@ def t(x, y, text, cls, size, fill, ls=0.0, anchor="start", extra=""):
             f'fill="{fill}" text-anchor="{anchor}"{extra}>{esc(text)}</text>')
 
 
+def rich_parts(text):
+    return [(p[1:-1], True) if p.startswith("*") else (p, False) for p in re.split(r"(\*[^*]+\*)", text) if p]
+
+
+def rich_width(text, size, ls=0.0):
+    return sum(measure(p, "instrument-serif-400i" if it else "instrument-serif-400", size, ls) for p, it in rich_parts(text))
+
+
+def rich(x, y, text, size, fill=TEXT, accent=GREEN, ls=0.0, anchor="start"):
+    """Serif text; *words* become italic in the accent colour."""
+    spans = "".join(f'<tspan class="di" fill="{accent}">{esc(p)}</tspan>' if it else esc(p) for p, it in rich_parts(text))
+    return (f'<text x="{x:.1f}" y="{y:.1f}" class="d" font-size="{size}" letter-spacing="{ls}" fill="{fill}" '
+            f'text-anchor="{anchor}" xml:space="preserve">{spans}</text>')
+
+
+def fit_rich(text, size, width, ls=0.0, floor=0.7):
+    """Shrink a serif line until it fits the width."""
+    s = size
+    while rich_width(text, s, ls) > width and s > size * floor:
+        s -= 0.5
+    return s
+
+
+def star_badge(x, y, n, anchor="start"):
+    """Drawn star + count (no font has a star glyph). Returns '' below MIN_STARS."""
+    if n is None or n < MIN_STARS:
+        return ""
+    label = f"{n:,}"
+    tw = measure(label, "geist-mono-500", 12, 0.6)
+    total = 13 + 5 + tw
+    sx = x - total if anchor == "end" else x
+    import math
+    pts = " ".join(f"{sx + 6.5 + (6.5 if k % 2 == 0 else 2.8) * math.sin(k * math.pi / 5):.2f},"
+                   f"{y - 4.5 - (6.5 if k % 2 == 0 else 2.8) * math.cos(k * math.pi / 5):.2f}" for k in range(10))
+    return f'<polygon points="{pts}" fill="#d29922"/>' + t(sx + 18, y, label, "m", 12, MUTED, 0.6)
+
+
 def fade(body, delay):
     return f'<g class="f" style="animation-delay:{delay:.2f}s">{body}</g>'
 
@@ -116,20 +159,19 @@ def icon_image(name, x, y, size):
 
 def hero(c, recent):
     h = c["hero"]
-    H = 290
     body = []
-    body.append(fade(f'<circle cx="52" cy="66" r="4" fill="{GREEN}"/>' + t(64, 70, h["kicker"], "m", 11.5, GREEN, 1.8), 0))
-    body.append(fade(t(44, 150, h["name"], "s", 64, TEXT, -2.8), 0.08))
-    for i, line in enumerate(wrap(h["pitch"], "geist-sans-500", 21, 520)):
-        body.append(fade(t(46, 194 + i * 28, line, "n", 21, SUB, -0.2), 0.16 + i * 0.05))
+    body.append(fade(f'<circle cx="52" cy="64" r="4" fill="{GREEN}"/>' + t(64, 68, h["kicker"], "m", 11.5, GREEN, 1.8), 0))
+    name_size = fit_rich(h["name"], 80, 600, -1.2)
+    body.append(fade(rich(42, 142, h["name"], name_size, TEXT, GREEN, -1.2), 0.08))
+    pitch = wrap(h["pitch"], "geist-sans-500", 19, 560)
+    for i, line in enumerate(pitch):
+        body.append(fade(t(46, 184 + i * 27, line, "n", 19, SUB, -0.2), 0.16 + i * 0.05))
 
     # Terminal line, typed out once, with a blinking cursor.
-    y = 252
-    prefix = h["building_prefix"]
-    names = h["building"]
+    y = 184 + (len(pitch) - 1) * 27 + 44
+    prefix, names = h["building_prefix"], h["building"]
     joined = prefix + ", ".join(names[:-1]) + (" and " if len(names) > 1 else "") + names[-1]
     full_w = measure(joined, "geist-mono-400", 14, 0)
-    spans, x = [], 46.0
     pieces = [(prefix, MUTED)]
     for i, n in enumerate(names):
         pieces.append((n, TEXT))
@@ -145,6 +187,7 @@ def hero(c, recent):
                 f'<g clip-path="url(#typed)"><text x="46" y="{y}" class="h" font-size="14" xml:space="preserve">{tspans}</text></g>'
                 f'<g class="tc" style="animation:caret {dur:.2f}s steps({n}) .9s both"><rect class="blink" x="{46 + full_w + 3:.1f}" '
                 f'y="{y - 13}" width="8" height="16" rx="1" fill="{GREEN}"/></g>')
+    H = y + 42
 
     # Recent activity: the last 13 weeks of your real contribution calendar.
     levels = ["#161b22", "#0e4429", "#006d32", "#26a641", "#39d353"]
@@ -152,17 +195,18 @@ def hero(c, recent):
     nz = sorted(v for wk in weeks for v in wk if v > 0)
     q = [nz[int(len(nz) * f)] for f in (0.25, 0.5, 0.75)] if nz else [1, 1, 1]
     lvl = lambda v: 0 if v <= 0 else 1 if v <= q[0] else 2 if v <= q[1] else 3 if v <= q[2] else 4
-    gx0, gy0, p, cs = W - 44 - 13 * 20 + 4, 56, 20, 16
+    p, cs = 20, 16
+    gx0, gy0 = W - 44 - 13 * p + 4, (H - 7 * p - 18) / 2
     for ci, wk in enumerate(weeks):
         op = 0.18 + 0.82 * (ci / max(len(weeks) - 1, 1)) ** 1.4
-        cells = "".join(f'<rect x="{gx0 + ci * p}" y="{gy0 + ri * p}" width="{cs}" height="{cs}" rx="3.5" fill="{levels[lvl(v)]}"/>'
+        cells = "".join(f'<rect x="{gx0 + ci * p}" y="{gy0 + ri * p:.1f}" width="{cs}" height="{cs}" rx="3.5" fill="{levels[lvl(v)]}"/>'
                         for ri, v in enumerate(wk))
         body.append(f'<g opacity="{op:.2f}"><g class="c" style="animation-delay:{0.2 + ci * 0.04:.2f}s">{cells}</g></g>')
-    body.append(t(W - 44, gy0 + 7 * p + 18, "LAST 13 WEEKS", "m", 10, FAINT, 1.4, "end"))
+    body.append(t(W - 44, gy0 + 7 * p + 16, "LAST 13 WEEKS", "m", 10, FAINT, 1.4, "end"))
 
     css = (f"@keyframes type{{from{{transform:scaleX(0)}}to{{transform:none}}}}"
            f"@keyframes caret{{from{{transform:translateX(-{full_w + 3:.1f}px)}}to{{transform:none}}}}")
-    label = f'{h["name"]}. {h["pitch"]} {joined.lstrip("> ")}.'
+    label = f'{h["name"].replace("*", "")}. {h["pitch"]} {joined.lstrip("> ")}.'
     return panel(W, H, "\n".join(body), label, extra_css=css)
 
 
@@ -170,78 +214,82 @@ ICON_PATHS = {
     "globe": '<circle cx="8" cy="8" r="6.6" fill="none" stroke="{c}" stroke-width="1.4"/><ellipse cx="8" cy="8" rx="2.9" ry="6.6" fill="none" stroke="{c}" stroke-width="1.2"/><path d="M1.6 8h12.8M2.6 4.6h10.8M2.6 11.4h10.8" stroke="{c}" stroke-width="1.1"/>',
     "linkedin": '<rect width="16" height="16" rx="3.2" fill="#0a66c2"/><rect x="3.3" y="6.3" width="2.1" height="6.4" fill="#fff"/><circle cx="4.35" cy="4.2" r="1.25" fill="#fff"/><path d="M7.2 6.3h2v.95c.35-.6 1.1-1.1 2.15-1.1 1.75 0 2.35 1.1 2.35 2.75v3.8h-2.1V9.3c0-.85-.2-1.5-1-1.5-.85 0-1.3.6-1.3 1.6v3.3H7.2z" fill="#fff"/>',
     "mail": '<rect x=".9" y="2.6" width="14.2" height="10.8" rx="2.2" fill="none" stroke="#ea4335" stroke-width="1.5"/><path d="M1.8 4l6.2 4.6L14.2 4" fill="none" stroke="#ea4335" stroke-width="1.5" stroke-linejoin="round"/>',
+    "live": '<circle class="blink" cx="8" cy="8" r="4" fill="{c}"/><circle cx="8" cy="8" r="7" fill="none" stroke="{c}" stroke-opacity="0.35"/>',
 }
+ARROW = '<path d="M0 8L8 0M2.2 0H8v5.8" fill="none" stroke="{c}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>'
 
 
 def button(link):
     label = link["label"]
     tw = measure(label, "geist-mono-500", 12, 1.6)
-    w, h = int(tw + 16 + 10 + 2 * 20), 46
+    arrow = link["icon"] == "live"
+    w, h = int(tw + 16 + 10 + 2 * 20 + (20 if arrow else 0)), 46
     if link["icon"] == "github":
         ic = icon_image("github", 20, 15, 16)
     else:
         ic = f'<g transform="translate(20 15)">{ICON_PATHS[link["icon"]].format(c=GREEN)}</g>'
+    if arrow:
+        ic += f'<g transform="translate({46 + tw + 12:.1f} 19)">{ARROW.format(c=MUTED)}</g>'
     body = fade(ic + t(46, 27.5, label, "m", 12, TEXT, 1.6), 0.1)
     return panel(w, h, body, f'{label.title()}: {link["url"].replace("mailto:", "")}', rx=12)
 
 
+def section_title(y, title, note=None):
+    s = rich(42, y, title, 42, TEXT, GREEN, -0.6)
+    if note:
+        s += t(W - 44, y - 8, note, "m", 10.5, MUTED, 1.4, "end")
+    return s
+
+
 def now(c):
     n = c["now"]
-    body, y = [], 70
-    body.append(fade(t(44, y, "Now", "s", 26, TEXT, -0.6), 0))
+    body = [fade(rich(42, 74, "*Now*", 44, TEXT, GREEN, -0.6), 0)]
     sw = measure(n["status"], "geist-mono-500", 10.5, 1.4)
-    body.append(fade(f'<circle cx="{W - 44 - sw - 12:.1f}" cy="{y - 4.5}" r="4" fill="{GREEN}"/>'
-                     + t(W - 44, y, n["status"], "m", 10.5, MUTED, 1.4, "end"), 0.08))
-    y += 30
+    body.append(fade(f'<circle cx="{W - 44 - sw - 12:.1f}" cy="{66 - 4.5}" r="4" fill="{GREEN}"/>'
+                     + t(W - 44, 66, n["status"], "m", 10.5, MUTED, 1.4, "end"), 0.08))
+    y = 104
+    cx, cw = 236, W - 44 - 236
     for i, r in enumerate(n["rows"]):
         parts = [f'<line x1="44" y1="{y}" x2="{W - 44}" y2="{y}" stroke="{LINE}"/>']
-        ty = y + 34
-        parts.append(t(44, ty, r["label"], "m", 11, MUTED, 1.6))
-        tl = wrap(r["title"], "geist-sans-600", 17, W - 44 - 236)
-        for k, line in enumerate(tl):
-            parts.append(t(236, ty + k * 24, line, "s", 17, TEXT, -0.2))
-        dy = ty + (len(tl) - 1) * 24 + 26
-        dl = wrap(r["detail"], "geist-sans-500", 14, W - 44 - 236)
+        ty = y + 44
+        size = fit_rich(r["title"], 27, cw)
+        parts.append(t(44, ty - 5, r["label"], "m", 11, MUTED, 1.6))
+        parts.append(rich(cx, ty, r["title"], size, TEXT, SUB, -0.2))
+        dl = wrap(r["detail"], "geist-sans-500", 15.5, cw)
         for k, line in enumerate(dl):
-            parts.append(t(236, dy + k * 22, line, "n", 14, SUB))
+            parts.append(t(cx, ty + 30 + k * 24, line, "n", 15.5, BODY))
         body.append(fade("".join(parts), 0.16 + i * 0.1))
-        y = dy + (len(dl) - 1) * 22 + 28
-    H = y + 14
-    label = "Now. " + " ".join(f'{r["label"].title()}: {r["title"]}. {r["detail"]}' for r in n["rows"]) + f' {n["status"].title()}.'
+        y = ty + 30 + (len(dl) - 1) * 24 + 30
+    H = y + 12
+    label = "Now. " + " ".join(f'{r["label"].title()}: {r["title"].replace("*", "")}. {r["detail"]}' for r in n["rows"]) + f' {n["status"].title()}.'
     return panel(W, H, "\n".join(body), label, glow=(0.9, 0.1))
 
 
 def header(title, note):
-    body = fade(t(44, 50, title, "s", 26, TEXT, -0.6) + t(W - 44, 49, note, "m", 10.5, MUTED, 1.4, "end"), 0)
-    return panel(W, 80, body, f"{title}. {note.title()}", glow=(0.9, 0.5))
+    body = fade(section_title(62, title, note), 0)
+    return panel(W, 92, body, f'{title.replace("*", "")}. {note.title()}', glow=(0.9, 0.5))
 
 
 MIN_STARS = 3  # below this a count reads as "unused", so leave it off the card
 
 
-def stars_text(n):
-    return f"★ {n:,}" if n is not None and n >= MIN_STARS else ""
-
-
 def featured(c, stars, gif_b64):
     f = c["featured"]
-    dl = wrap(f["description"], "geist-sans-500", 13.5, 420)
-    H = max(300, 172 + (len(dl) - 1) * 21 + 30 + 24 + 40)
     colors = c["languageColors"]
     lx = 44
+    dl = wrap(f["description"], "geist-sans-500", 15, 410)
+    H = max(310, 186 + (len(dl) - 1) * 24 + 34 + 24 + 40)
     body = [fade(t(lx, 66, f["kicker"], "m", 11, "#bc8cff", 1.8), 0)]
-    st = stars.get(f["repo"])
-    body.append(fade(t(lx, 112, f["name"], "s", 34, TEXT, -1.2)
-                     + (t(lx + measure(f["name"], "geist-sans-600", 34, -1.2) + 14, 112, stars_text(st), "m", 12, MUTED, 0.6) if stars_text(st) else ""), 0.06))
-    body.append(fade(t(lx, 140, f["tagline"], "n", 16, TEXT, -0.1), 0.1))
-    body.append(fade("".join(t(lx, 172 + k * 21, line, "n", 13.5, SUB) for k, line in enumerate(dl)), 0.14))
+    nw = rich_width(f["name"], 54, -0.8)
+    body.append(fade(rich(lx - 2, 122, f["name"], 54, TEXT, GREEN, -0.8) + star_badge(lx + nw + 16, 118, stars.get(f["repo"])), 0.06))
+    body.append(fade(rich(lx, 154, "*" + f["tagline"] + "*", 21, TEXT, SUB), 0.1))
+    body.append(fade("".join(t(lx, 186 + k * 24, line, "n", 15, BODY) for k, line in enumerate(dl)), 0.14))
     x, chips = lx, []
     for i, tag in enumerate(f["tags"]):
         s, w = chip(x, H - 64, tag.upper(), colors.get(f["language"]) if i == 0 else None)
         chips.append(s)
         x += w + 8
     body.append(fade("".join(chips), 0.2))
-    # The GIF, framed on the right.
     gw, gh = 420, 236
     gx, gy = W - 44 - gw, (H - gh) / 2
     body.append(fade(f'<clipPath id="gif"><rect x="{gx}" y="{gy}" width="{gw}" height="{gh}" rx="10"/></clipPath>'
@@ -253,20 +301,28 @@ def featured(c, stars, gif_b64):
 
 
 CARD_W = 471
+CARD_BODY = 15
+
+
+def card_layout(p):
+    x0 = 28
+    size = fit_rich(p["name"], 30, CARD_W - 2 * x0 - 64)
+    dl = wrap(p["description"], "geist-sans-500", CARD_BODY, CARD_W - 2 * x0)
+    return size, dl
+
+
+def card_height(p):
+    _, dl = card_layout(p)
+    return 54 + 36 + (len(dl) - 1) * 23 + 34 + 48 + 4
 
 
 def project_card(p, colors, stars, height):
     w, x0 = CARD_W, 28
-    body = []
-    title_lines = wrap(p["name"], "geist-sans-600", 21, w - 2 * x0 - 70)
-    for k, line in enumerate(title_lines):
-        body.append(t(x0, 50 + k * 26, line, "s", 21, TEXT, -0.5))
-    st = stars.get(p["repo"])
-    if stars_text(st):
-        body.append(t(w - x0, 50, stars_text(st), "m", 12, MUTED, 0.6, "end"))
-    y = 50 + (len(title_lines) - 1) * 26 + 30
-    for k, line in enumerate(wrap(p["description"], "geist-sans-500", 14, w - 2 * x0)):
-        body.append(t(x0, y + k * 22, line, "n", 14, SUB))
+    size, dl = card_layout(p)
+    body = [rich(x0 - 1, 56, p["name"], size, TEXT, GREEN, -0.4),
+            star_badge(w - x0, 52, stars.get(p["repo"]), "end")]
+    for k, line in enumerate(dl):
+        body.append(t(x0, 92 + k * 23, line, "n", CARD_BODY, BODY))
     x, cy = x0, height - 48
     s, cw = chip(x, cy, p["language"].upper(), colors.get(p["language"], "#8b949e"))
     body.append(s)
@@ -284,25 +340,19 @@ def project_card(p, colors, stars, height):
     return panel(w, height, fade("".join(body), 0.05), label, glow=(0.95, 0.0))
 
 
-def card_height(p):
-    tl = len(wrap(p["name"], "geist-sans-600", 21, CARD_W - 56 - 70))
-    dl = len(wrap(p["description"], "geist-sans-500", 14, CARD_W - 56))
-    return 50 + (tl - 1) * 26 + 30 + (dl - 1) * 22 + 34 + 48 + 6
-
-
 def stack(c):
-    body = [fade(t(44, 70, "Stack", "s", 26, TEXT, -0.6), 0)]
-    y = 100
+    body = [fade(rich(42, 74, "*Stack*", 44, TEXT, GREEN, -0.6), 0)]
+    y = 104
     lx, maxx = 236, W - 44
     for i, row in enumerate(c["stack"]):
         parts = [f'<line x1="44" y1="{y}" x2="{W - 44}" y2="{y}" stroke="{LINE}"/>']
         cx, cy = lx, y + 18
         for name, ic in row["items"]:
-            cw = measure(name, "geist-sans-500", 13.5) + 18 + 10 + 22
+            cw = measure(name, "geist-sans-500", 14) + 18 + 10 + 22
             if cx + cw > maxx:
                 cx, cy = lx, cy + 44
             parts.append(f'<rect x="{cx:.1f}" y="{cy}" width="{cw:.1f}" height="34" rx="9" fill="#11161d" stroke="{LINE}"/>'
-                         + icon_image(ic, cx + 11, cy + 8, 18) + t(cx + 38, cy + 22, name, "n", 13.5, "#e6edf3"))
+                         + icon_image(ic, cx + 11, cy + 8, 18) + t(cx + 38, cy + 22, name, "n", 14, "#e6edf3"))
             cx += cw + 8
         rows_h = cy + 34 - (y + 18)
         parts.append(t(44, y + 18 + rows_h / 2 + 4, row["label"], "m", 11, MUTED, 1.6))
@@ -316,20 +366,20 @@ def stack(c):
 def recognition(c):
     items = c["recognition"]
     colw = (W - 88) / len(items)
-    H = 208 + max(len(wrap(a["detail"], "geist-sans-500", 13, colw - 40)) for a in items) * 19 + 26
-    body = [fade(t(44, 62, "Recognition", "s", 26, TEXT, -0.6), 0)]
-    colw = (W - 88) / len(items)
+    dmax = max(len(wrap(a["detail"], "geist-sans-500", 14, colw - 40)) for a in items)
+    H = 226 + dmax * 21 + 28
+    body = [fade(rich(42, 74, "*Recognition*", 44, TEXT, GREEN, -0.6), 0)]
     for i, a in enumerate(items):
         x = 44 + i * colw
         parts = []
         if i:
-            parts.append(f'<line x1="{x - 24:.1f}" y1="96" x2="{x - 24:.1f}" y2="{H - 34}" stroke="{LINE}"/>')
-        parts.append(f'<path d="M{x + 4:.1f} 104l4 4-4 4-4-4z" fill="#d29922"/>' + t(x + 16, 112, a["kind"], "m", 10.5, "#d29922", 1.6))
-        bw = measure(a["big"], "geist-sans-600", 40, -1.4)
-        parts.append(t(x, 160, a["big"], "s", 40, TEXT, -1.4) + t(x + bw + 8, 160, a["small"], "n", 16, FAINT))
-        parts.append(t(x, 188, a["title"], "s", 15.5, TEXT, -0.2))
-        for k, line in enumerate(wrap(a["detail"], "geist-sans-500", 13, colw - 40)):
-            parts.append(t(x, 208 + k * 19, line, "n", 13, SUB))
+            parts.append(f'<line x1="{x - 24:.1f}" y1="112" x2="{x - 24:.1f}" y2="{H - 34}" stroke="{LINE}"/>')
+        parts.append(f'<path d="M{x + 4:.1f} 118l4 4-4 4-4-4z" fill="#d29922"/>' + t(x + 16, 126, a["kind"], "m", 10.5, "#d29922", 1.6))
+        bw = rich_width(a["big"], 58, -0.8)
+        parts.append(rich(x - 2, 182, a["big"], 58, TEXT, GREEN, -0.8) + t(x + bw + 10, 182, a["small"], "n", 15, FAINT))
+        parts.append(t(x, 214, a["title"], "s", 16.5, TEXT, -0.2))
+        for k, line in enumerate(wrap(a["detail"], "geist-sans-500", 14, colw - 40)):
+            parts.append(t(x, 238 + k * 21, line, "n", 14, BODY))
         body.append(fade("".join(parts), 0.1 + i * 0.1))
     label = "Recognition. " + " ".join(f'{a["kind"].title()}, {a["title"]} ({a["big"]} {a["small"]}): {a["detail"]}.' for a in items)
     return panel(W, H, "\n".join(body), label, glow=(0.1, 0.1))
@@ -359,13 +409,13 @@ def build(data=None):
     files = {
         "hero.svg": hero(c, recent),
         "now.svg": now(c),
-        "projects-header.svg": header("Projects", f'{len(c["projects"]) + 1} REPOS · ★ {sum(stars.get(p["repo"], 0) for p in c["projects"] + [c["featured"]]):,} STARS'),
+        "projects-header.svg": header("*Projects*", f'{len(c["projects"]) + 1} REPOS · {sum(stars.get(p["repo"], 0) for p in c["projects"] + [c["featured"]]):,} STARS'),
         "featured.svg": featured(c, stars, gif_b64),
         "stack.svg": stack(c),
-        "stats-header.svg": header("Stats", "UPDATED EVERY NIGHT"),
+        "stats-header.svg": header("*Stats*", "UPDATED EVERY NIGHT"),
         "recognition.svg": recognition(c),
     }
-    for link in c["links"]:
+    for link in c["links"] + c.get("liveLinks", []):
         files[f'btn-{link["id"]}.svg'] = button(link)
     ps = c["projects"]
     for i in range(0, len(ps), 2):
