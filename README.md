@@ -134,6 +134,8 @@ Eleven topics from array lists to maximum flow: BSTs, AVL trees, heaps, binomial
 
 [![Kairo-2081's 2026 on GitHub](gitshine-wrapped.svg)](https://gitshine.com/wrapped/Kairo-2081)
 
+![Kairo-2081's all-time activity: cumulative contributions, commits and pull requests](all-time-graph.svg)
+
 </div>
 
 ### Recognition
