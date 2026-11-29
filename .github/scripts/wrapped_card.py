@@ -620,10 +620,13 @@ def render_graph(at, today):
 
     faces = "".join(
         f'@font-face{{font-family:"{fam}";font-weight:{w};src:url(data:font/woff2;base64,{font_b64(f"{file}-{w}")}) format("woff2")}}'
-        for fam, file, ws in (("G", "geist-sans", (600,)), ("GM", "geist-mono", (400, 500))) for w in ws)
+        for fam, file, ws in (("G", "geist-sans", (600,)), ("GM", "geist-mono", (400, 500))) for w in ws) + "".join(
+        f'@font-face{{font-family:"IS";font-style:{st};src:url(data:font/woff2;base64,{font_b64(f)}) format("woff2")}}'
+        for f, st in (("instrument-serif-400", "normal"), ("instrument-serif-400i", "italic")))
     out = [f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W2}" height="{H2}" viewBox="0 0 {W2} {H2}" role="img" aria-label="{USER}'s all-time activity since {MONTHS[created.month - 1].title()} {created.year}: {", ".join(f"{c[-1]:,} {n.lower()}" for (n, _, _), c in zip(series, cums))}">
 <style>{faces}
 .s{{font-family:"G",sans-serif;font-weight:600}}.m{{font-family:"GM",monospace;font-weight:500}}.h{{font-family:"GM",monospace;font-weight:400}}
+.d{{font-family:"IS",serif;font-weight:400}}.di{{font-family:"IS",serif;font-weight:400;font-style:italic}}
 .f{{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}}
 .ln{{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.8s cubic-bezier(.5,0,.15,1) forwards}}
 .ar{{animation:fade 1.2s ease-out both}}
@@ -643,8 +646,8 @@ def render_graph(at, today):
 <rect width="{W2}" height="{H2}" rx="14" fill="#0d1117"/>
 <rect width="{W2}" height="{H2}" rx="14" fill="url(#gglow)"/>
 <rect x="0.5" y="0.5" width="{W2 - 1}" height="{H2 - 1}" rx="13.5" fill="none" stroke="#f0f6fc" stroke-opacity="0.08"/>
-<g class="f"><text x="{PAD}" y="66" class="s" font-size="22" letter-spacing="-0.4" fill="#f0f6fc">All-time activity</text>
-<text x="{PAD}" y="91" class="m" font-size="11" letter-spacing="1.6" fill="#7d8590">CUMULATIVE · SINCE {MONTHS[created.month - 1]} {created.year}</text></g>''']
+<g class="f"><text x="{PAD - 2}" y="70" class="d" font-size="40" letter-spacing="-0.6" fill="#f0f6fc" xml:space="preserve">All-time <tspan class="di" fill="#3fb950">activity</tspan></text>
+<text x="{PAD}" y="96" class="m" font-size="11" letter-spacing="1.6" fill="#7d8590">CUMULATIVE · SINCE {MONTHS[created.month - 1]} {created.year}</text></g>''']
 
     # Legend: totals, right-aligned
     lx = W2 - PAD
