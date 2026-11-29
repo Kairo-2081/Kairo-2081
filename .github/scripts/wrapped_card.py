@@ -19,7 +19,7 @@ USER = "Kairo-2081"
 OUT = "gitshine-wrapped.svg"
 TZ = dt.timezone(dt.timedelta(hours=6))  # Asia/Dhaka
 FONTS = Path(__file__).resolve().parent.parent / "fonts"  # Geist, SIL OFL (see fonts/OFL.txt)
-W, H, PAD = 956, 445, 44
+W, H, PAD = 956, 800, 44
 
 
 @lru_cache(None)
@@ -73,10 +73,11 @@ query($login: String!, $from: DateTime!, $to: DateTime!) {
 """
 
 
-def gql(query, start, end):
-    body = json.dumps({"query": query, "variables": {
-        "login": USER, "from": f"{start.isoformat()}T00:00:00Z", "to": f"{end.isoformat()}T23:59:59Z",
-    }}).encode()
+def gql(query, start=None, end=None, **extra):
+    variables = {**({"login": USER} if "$login" in query else {}), **extra}
+    if start:
+        variables.update({"from": f"{start.isoformat()}T00:00:00Z", "to": f"{end.isoformat()}T23:59:59Z"})
+    body = json.dumps({"query": query, "variables": variables}).encode()
     req = urllib.request.Request("https://api.github.com/graphql", data=body, headers={
         "Authorization": f"bearer {os.environ['GITHUB_TOKEN']}",
         "Content-Type": "application/json",
@@ -85,7 +86,7 @@ def gql(query, start, end):
         data = json.load(r)
     if data.get("errors"):
         sys.exit(f"GraphQL error: {data['errors']}")
-    return data["data"]["user"]
+    return data["data"]["user"] if "user" in data["data"] else data["data"]
 
 
 def commit_days(year, today):
@@ -105,9 +106,114 @@ def commit_days(year, today):
     return dict(per_day)
 
 
+PROFILE_QUERY = """
+query($login: String!) {
+  user(login: $login) {
+    id
+    createdAt
+    repositories(ownerAffiliations: OWNER, isFork: false, privacy: PUBLIC, first: 100) {
+      nodes { stargazerCount primaryLanguage { name color } }
+    }
+    repositoriesContributedTo(first: 1, contributionTypes: [COMMIT, ISSUE, PULL_REQUEST, REPOSITORY]) {
+      totalCount
+    }
+  }
+}
+"""
+
+YEAR_QUERY = """
+query($login: String!, $from: DateTime!, $to: DateTime!) {
+  user(login: $login) {
+    contributionsCollection(from: $from, to: $to) {
+      totalCommitContributions
+      totalPullRequestContributions
+      totalIssueContributions
+      contributionCalendar { weeks { contributionDays { date contributionCount } } }
+      commitContributionsByRepository(maxRepositories: 100) {
+        contributions { totalCount }
+        repository { name owner { login } primaryLanguage { name color } }
+      }
+    }
+  }
+}
+"""
+
+HISTORY_QUERY = """
+query($owner: String!, $name: String!, $author: ID!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    defaultBranchRef {
+      target {
+        ... on Commit {
+          history(first: 100, after: $after, author: {id: $author}) {
+            pageInfo { hasNextPage endCursor }
+            nodes { authoredDate }
+          }
+        }
+      }
+    }
+  }
+}
+"""
+
+
+def fetch_alltime(today):
+    """Everything since the account was created: totals, languages, hours, months."""
+    prof = gql(PROFILE_QUERY)
+    created = dt.datetime.fromisoformat(prof["createdAt"].replace("Z", "+00:00")).astimezone(TZ).date()
+    out = {
+        "created": created.isoformat(),
+        "stars": sum(r["stargazerCount"] for r in prof["repositories"]["nodes"]),
+        "contributedTo": prof["repositoriesContributedTo"]["totalCount"],
+        "reposByLang": {}, "commitsByLang": {}, "colors": {},
+        "commits": 0, "prs": 0, "issues": 0, "days": {}, "hours": [0] * 24,
+    }
+    for r in prof["repositories"]["nodes"]:
+        lang = r["primaryLanguage"]
+        if lang:
+            out["reposByLang"][lang["name"]] = out["reposByLang"].get(lang["name"], 0) + 1
+            out["colors"][lang["name"]] = lang["color"] or "#8b949e"
+
+    repos = set()
+    for y in range(created.year, today.year + 1):
+        start, end = max(created, dt.date(y, 1, 1)), min(dt.date(y, 12, 31), today)
+        cc = gql(YEAR_QUERY, start, end)["contributionsCollection"]
+        out["commits"] += cc["totalCommitContributions"]
+        out["prs"] += cc["totalPullRequestContributions"]
+        out["issues"] += cc["totalIssueContributions"]
+        for w in cc["contributionCalendar"]["weeks"]:
+            for d in w["contributionDays"]:
+                if start.isoformat() <= d["date"] <= end.isoformat():
+                    out["days"][d["date"]] = d["contributionCount"]
+        for r in cc["commitContributionsByRepository"]:
+            repo, n = r["repository"], r["contributions"]["totalCount"]
+            repos.add((repo["owner"]["login"], repo["name"]))
+            lang = repo["primaryLanguage"]
+            if lang:
+                out["commitsByLang"][lang["name"]] = out["commitsByLang"].get(lang["name"], 0) + n
+                out["colors"][lang["name"]] = lang["color"] or "#8b949e"
+
+    # Hour of day (Dhaka time) of every commit you authored on those repos' default branches.
+    for owner, name in sorted(repos):
+        after = None
+        for _ in range(50):  # at most 5,000 commits per repo
+            repo = gql(HISTORY_QUERY, owner=owner, name=name, author=prof["id"], after=after)["repository"]
+            target = ((repo or {}).get("defaultBranchRef") or {}).get("target") or {}
+            hist = target.get("history")
+            if not hist:
+                break
+            for n in hist["nodes"]:
+                t = dt.datetime.fromisoformat(n["authoredDate"].replace("Z", "+00:00")).astimezone(TZ)
+                out["hours"][t.hour] += 1
+            if not hist["pageInfo"]["hasNextPage"]:
+                break
+            after = hist["pageInfo"]["endCursor"]
+    return out
+
+
 def fetch(year, today):
     user = gql(QUERY, dt.date(year, 1, 1), today)
     user["commitDays"] = commit_days(year, today)
+    user["alltime"] = fetch_alltime(today)
     with urllib.request.urlopen(user["avatarUrl"], timeout=30) as r:
         user["avatarData"] = f"data:{r.headers.get_content_type()};base64,{base64.b64encode(r.read()).decode()}"
     return user
@@ -115,6 +221,134 @@ def fetch(year, today):
 
 def esc(s):
     return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+MONTHS = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split()
+
+
+def longest_streak(days):
+    best = run = 0
+    prev = None
+    for k in sorted(days):
+        d = dt.date.fromisoformat(k)
+        if days[k] > 0:
+            run = run + 1 if prev and (d - prev).days == 1 and days[prev.isoformat()] > 0 else 1
+            best = max(best, run)
+        prev = d
+    return best
+
+
+def render_alltime(at, today):
+    """The 'All time' section under the grid: totals row and three small charts."""
+    created = dt.date.fromisoformat(at["created"])
+    parts = []
+    delay = 1.25
+
+    # Section header and divider
+    parts.append(f'<line x1="{PAD}" y1="428" x2="{W - PAD}" y2="428" stroke="#21262d"/>')
+    parts.append(f'<g class="f" style="animation-delay:{delay:.2f}s"><text x="{PAD}" y="470" class="m" font-size="11.5" letter-spacing="1.6">'
+                 f'<tspan fill="#f0f6fc">ALL TIME</tspan><tspan fill="#7d8590"> · SINCE {MONTHS[created.month - 1]} {created.year}</tspan></text></g>')
+
+    # Totals row
+    totals = [
+        (f'{sum(at["days"].values()):,}', "CONTRIBUTIONS"),
+        (f'{at["commits"]:,}', "COMMITS"),
+        (f'{at["prs"]:,}', "PULL REQUESTS"),
+        (f'{at["issues"]:,}', "ISSUES"),
+        (f'{at["stars"]:,}', "STARS EARNED"),
+        (f'{at["contributedTo"]:,}', "CONTRIBUTED TO"),
+        (f'{longest_streak(at["days"])}d', "LONGEST STREAK"),
+    ]
+    colw = (W - 2 * PAD) / len(totals)
+    for i, (v, lb) in enumerate(totals):
+        x = PAD + i * colw
+        div = f'<line x1="{x - 16:.1f}" y1="494" x2="{x - 16:.1f}" y2="542" stroke="#21262d"/>' if i else ""
+        parts.append(f'<g class="f" style="animation-delay:{delay + 0.08 + i * 0.05:.2f}s">{div}'
+                     f'<text x="{x:.1f}" y="520" class="s" font-size="28" letter-spacing="-0.6" fill="#f0f6fc">{v}</text>'
+                     f'<text x="{x:.1f}" y="540" class="m" font-size="10" letter-spacing="1.2" fill="#7d8590">{lb}</text></g>')
+
+    gap = 36
+    pw = (W - 2 * PAD - 2 * gap) / 3
+    px = [PAD + i * (pw + gap) for i in range(3)]
+    title_y, base_y, axis_y, top_y = 592, 744, 764, 628
+    pdelay = delay + 0.45
+
+    def title(i, text):
+        return (f'<text x="{px[i]:.1f}" y="{title_y}" class="m" font-size="10.5" letter-spacing="1.4" '
+                f'fill="#7d8590">{text}</text>')
+
+    # 1. Languages: by commits and by repos
+    colors = at["colors"]
+    by_c, by_r = Counter(at["commitsByLang"]), Counter(at["reposByLang"])
+    top = [l for l, _ in by_c.most_common(4)] or [l for l, _ in by_r.most_common(4)]
+    lang_svg = [title(0, "LANGUAGES")]
+    for j, (label, counter, y) in enumerate((("BY COMMITS", by_c, 610), ("BY REPOS", by_r, 652))):
+        total = sum(counter.values()) or 1
+        lang_svg.append(f'<text x="{px[0]:.1f}" y="{y + 12}" class="h" font-size="10" letter-spacing="1" fill="#7d8590">{label}</text>')
+        segs, x = [], px[0]
+        for l in top + ["Other"]:
+            n = counter[l] if l != "Other" else total - sum(counter[t] for t in top)
+            if n <= 0:
+                continue
+            w = pw * n / total
+            segs.append(f'<rect x="{x:.1f}" y="{y + 20}" width="{w:.1f}" height="10" fill="{colors.get(l, "#30363d") if l != "Other" else "#30363d"}"/>')
+            x += w
+        lang_svg.append(f'<clipPath id="lb{j}"><rect x="{px[0]:.1f}" y="{y + 20}" width="{pw:.1f}" height="10" rx="5"/></clipPath>'
+                        f'<g clip-path="url(#lb{j})"><g class="gx" style="animation-delay:{pdelay + j * 0.12:.2f}s">'
+                        f'<rect x="{px[0]:.1f}" y="{y + 20}" width="{pw:.1f}" height="10" fill="#161b22"/>{"".join(segs)}</g></g>')
+    ctot = sum(by_c.values()) or 1
+    for k, l in enumerate(top + (["Other"] if ctot > sum(by_c[t] for t in top) else [])):
+        cx, cy = px[0] + (k // 3) * pw / 2, 712 + (k % 3) * 22
+        n = by_c[l] if l != "Other" else ctot - sum(by_c[t] for t in top)
+        col = colors.get(l, "#30363d") if l != "Other" else "#484f58"
+        lang_svg.append(f'<circle cx="{cx + 4:.1f}" cy="{cy - 4}" r="4" fill="{col}"/>'
+                        f'<text x="{cx + 14:.1f}" y="{cy}" class="n" font-size="12.5" fill="#f0f6fc">{esc(l)}'
+                        f'<tspan class="h" font-size="10.5" fill="#7d8590"> {100 * n / ctot:.0f}%</tspan></text>')
+    parts.append(f'<g class="f" style="animation-delay:{pdelay:.2f}s">{"".join(lang_svg)}</g>')
+
+    def bars(i, values, peak_label, axis, d0):
+        n = len(values)
+        pitch = pw / n
+        bw = max(2.0, pitch * (0.66 if n > 24 else 0.7))
+        vmax = max(values) or 1
+        out = []
+        for k, v in enumerate(values):
+            x = px[i] + k * pitch + (pitch - bw) / 2
+            h = max(2.0, (base_y - top_y) * v / vmax)
+            fill = "#39d353" if v == vmax and v else ("#26a641" if v else "#21262d")
+            out.append(f'<rect class="gy" style="animation-delay:{d0 + k * min(0.025, 0.6 / n):.3f}s" x="{x:.1f}" y="{base_y - h:.1f}" '
+                       f'width="{bw:.1f}" height="{h:.1f}" rx="{min(2.5, bw / 2):.1f}" fill="{fill}"/>')
+        kmax = values.index(vmax)
+        lx = min(max(px[i] + kmax * pitch + pitch / 2, px[i] + 18), px[i] + pw - 18)
+        out.append(f'<g class="f" style="animation-delay:{d0 + 0.7:.2f}s"><text x="{lx:.1f}" y="{top_y - 8}" '
+                   f'class="m" font-size="10.5" letter-spacing="0.6" text-anchor="middle" fill="#3fb950">{peak_label(kmax, vmax)}</text></g>')
+        for k, txt, anchor in axis:
+            ax = px[i] + k * pitch + (pitch / 2 if anchor == "middle" else 0) + (pitch if anchor == "end" else 0)
+            out.append(f'<text x="{ax:.1f}" y="{axis_y}" class="h" font-size="10" letter-spacing="0.6" text-anchor="{anchor}" fill="#484f58">{txt}</text>')
+        return "".join(out)
+
+    # 2. Most active hours (Dhaka time)
+    hours = at["hours"]
+    parts.append(f'<g class="f" style="animation-delay:{pdelay + 0.1:.2f}s">{title(1, "MOST ACTIVE HOURS")}</g>')
+    parts.append(bars(1, hours, lambda k, v: f"{k:02d}:00",
+                      [(0, "00", "middle"), (6, "06", "middle"), (12, "12", "middle"), (18, "18", "middle"), (23, "23", "middle")],
+                      pdelay + 0.2))
+
+    # 3. Contributions per month since joining
+    months, m = [], dt.date(created.year, created.month, 1)
+    while m <= today:
+        months.append(m)
+        m = dt.date(m.year + (m.month == 12), m.month % 12 + 1, 1)
+    per = Counter()
+    for k, v in at["days"].items():
+        per[k[:7]] += v
+    mvals = [per[f"{mm.year}-{mm.month:02d}"] for mm in months]
+    lab = lambda mm: f"{MONTHS[mm.month - 1]} {mm.year % 100:02d}"
+    parts.append(f'<g class="f" style="animation-delay:{pdelay + 0.2:.2f}s">{title(2, "CONTRIBUTIONS PER MONTH")}</g>')
+    parts.append(bars(2, mvals, lambda k, v: f"{v:,}",
+                      [(0, lab(months[0]), "start"), (len(months) - 1, lab(months[-1]), "end")],
+                      pdelay + 0.3))
+    return "\n".join(parts)
 
 
 def render(user, year, today):
@@ -208,6 +442,7 @@ def render(user, year, today):
         f'@font-face{{font-family:"{fam}";font-weight:{w};src:url(data:font/woff2;base64,{font_b64(f"{file}-{w}")}) format("woff2")}}'
         for fam, file, ws in (("G", "geist-sans", (500, 600)), ("GM", "geist-mono", (400, 500))) for w in ws)
 
+    alltime = render_alltime(user["alltime"], today) if user.get("alltime") else ""
     stats_svg = "\n".join(f'<g class="f" style="animation-delay:{0.22 + i * 0.1:.2f}s">{st}</g>'
                           for i, st in enumerate(stats))
 
@@ -218,11 +453,15 @@ def render(user, year, today):
 .c,.f{{transform-box:fill-box;transform-origin:center}}
 .c{{animation:pop .5s cubic-bezier(.2,.8,.2,1) both}}
 .f{{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}}
+.gx{{transform-box:fill-box;transform-origin:0 50%;animation:gx .9s cubic-bezier(.2,.8,.2,1) both}}
+.gy{{transform-box:fill-box;transform-origin:50% 100%;animation:gy .6s cubic-bezier(.2,.8,.2,1) both}}
+@keyframes gx{{from{{transform:scaleX(0)}}to{{transform:none}}}}
+@keyframes gy{{from{{transform:scaleY(0)}}to{{transform:none}}}}
 .p{{opacity:0;transform-box:fill-box;transform-origin:center;animation:ping 2.4s ease-out 2s infinite}}
 @keyframes pop{{from{{opacity:0;transform:scale(.4)}}to{{opacity:1;transform:none}}}}
 @keyframes rise{{from{{opacity:0;transform:translateY(8px)}}to{{opacity:1;transform:none}}}}
 @keyframes ping{{0%{{opacity:.9;transform:scale(1)}}70%,100%{{opacity:0;transform:scale(2.1)}}}}
-@media (prefers-reduced-motion:reduce){{.c,.f,.p{{animation:none}}}}</style>
+@media (prefers-reduced-motion:reduce){{.c,.f,.p,.gx,.gy{{animation:none}}}}</style>
 <defs>
 <clipPath id="av"><circle cx="66" cy="70" r="22"/></clipPath>
 <radialGradient id="glow" cx="0.82" cy="0.78" r="0.55"><stop offset="0" stop-color="#2ea043" stop-opacity="0.10"/><stop offset="1" stop-color="#2ea043" stop-opacity="0"/></radialGradient>
@@ -242,6 +481,7 @@ def render(user, year, today):
 </g>
 {stats_svg}
 {grid}
+{alltime}
 </svg>
 ''', total, streak, top_lang
 
