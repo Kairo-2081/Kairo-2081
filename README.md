@@ -58,7 +58,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/readme/stack.svg" width="100%" alt="Stack. Languages: TypeScript, JavaScript, Java, C++, C, LaTeX. Frontend: React, Next.js, Tailwind CSS, Vite, JavaFX. Backend and data: Node.js, Express, FastAPI, PostgreSQL, SQLite, Supabase, Firebase, JWT. Cloud and tools: Docker, Google Cloud, Vercel, Render, Oracle Cloud, Gradle, Arduino, Canva." />
+  <img src="assets/readme/stack.svg" width="100%" alt="Stack. Languages: TypeScript, JavaScript, Python, Java, C++, C, SQL · PL/pgSQL, Bash, LaTeX. Frontend: React, Vite, Tailwind CSS, Radix UI, TanStack Query, React Router, Motion, Leaflet, JavaFX. Backend and Data: Node.js, Express, PostgreSQL, Supabase, Firebase, Zod, JWT, Sentry. AI and Testing: Gemini API, Groq, Playwright, JUnit, Lighthouse. Ship and Run: Docker, GitHub Actions, Vercel, Render, Capacitor, Electron, FFmpeg, Tailscale, Gradle." />
 </p>
 
 <p align="center">
