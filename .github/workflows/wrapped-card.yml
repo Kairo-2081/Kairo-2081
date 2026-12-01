@@ -30,7 +30,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install font tools
-        run: pip install fonttools brotli pillow
+        run: pip install fonttools brotli
 
       - name: Rebuild card
         env:
