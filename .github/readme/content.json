@@ -108,7 +108,7 @@
         },
         {
           "value": "0",
-          "label": "oversold in 20 race rounds"
+          "label": "oversold, 20 races"
         }
       ]
     },
@@ -231,7 +231,7 @@
         },
         {
           "value": "15%+",
-          "label": "faster finds than std::set"
+          "label": "faster finds vs set"
         },
         {
           "value": "7.1k",
