@@ -69,7 +69,21 @@
       "PLAYWRIGHT",
       "MIT"
     ],
-    "language": "Bash"
+    "language": "Bash",
+    "metrics": [
+      {
+        "value": "16",
+        "label": "stacks detected"
+      },
+      {
+        "value": "22",
+        "label": "test apps in CI"
+      },
+      {
+        "value": "63 s",
+        "label": "median build to GIF"
+      }
+    ]
   },
   "projects": [
     {
@@ -82,6 +96,20 @@
         "REACT",
         "EXPRESS",
         "POSTGRESQL"
+      ],
+      "metrics": [
+        {
+          "value": "91",
+          "label": "Lighthouse, mobile"
+        },
+        {
+          "value": "276",
+          "label": "automated tests"
+        },
+        {
+          "value": "98",
+          "label": "API routes"
+        }
       ]
     },
     {
@@ -94,6 +122,20 @@
         "REACT",
         "EXPRESS",
         "PL/PGSQL"
+      ],
+      "metrics": [
+        {
+          "value": "100 ×4",
+          "label": "Lighthouse, mobile"
+        },
+        {
+          "value": "0.9 s",
+          "label": "mobile LCP"
+        },
+        {
+          "value": "59",
+          "label": "PL/pgSQL functions"
+        }
       ]
     },
     {
@@ -105,6 +147,20 @@
         "REACT 19",
         "EXPRESS",
         "RAW SQL"
+      ],
+      "metrics": [
+        {
+          "value": "58",
+          "label": "SQL functions"
+        },
+        {
+          "value": "8",
+          "label": "triggers"
+        },
+        {
+          "value": "131 KB",
+          "label": "whole app, gzipped"
+        }
       ]
     },
     {
@@ -117,19 +173,47 @@
         "JAVAFX",
         "SOCKETS"
       ],
-      "runLive": "https://desktop-k2o54k0.tail3a969c.ts.net/run?repo=Kairo-2081/LibraryManager"
+      "runLive": "https://desktop-k2o54k0.tail3a969c.ts.net/run?repo=Kairo-2081/LibraryManager",
+      "metrics": [
+        {
+          "value": "0.27 ms",
+          "label": "chat p50, 49 users"
+        },
+        {
+          "value": "620k/s",
+          "label": "chat deliveries"
+        },
+        {
+          "value": "0 / 1M",
+          "label": "messages lost"
+        }
+      ]
     },
     {
       "name": "Bounce Classic",
       "repo": "Bounce-Classic",
       "language": "C++",
-      "description": "Side-scrolling platformer: three levels of blocks, spikes and spiders, with health, saved games and a top-score leaderboard.",
+      "description": "Ball platformer in the spirit of the classic phone Bounce: 80 levels in eight worlds of rings, rubber, water, pumps, thorns and moving spikes, playable in the browser.",
       "tags": [
         "IGRAPHICS",
         "OPENGL",
         "SDL2"
       ],
-      "runLive": "https://desktop-k2o54k0.tail3a969c.ts.net/run?repo=Kairo-2081/Bounce-Classic"
+      "runLive": "https://desktop-k2o54k0.tail3a969c.ts.net/run?repo=Kairo-2081/Bounce-Classic",
+      "metrics": [
+        {
+          "value": "80",
+          "label": "levels in 8 worlds"
+        },
+        {
+          "value": "97 fps",
+          "label": "CPU only, no GPU"
+        },
+        {
+          "value": "60 fps",
+          "label": "steady default cap"
+        }
+      ]
     },
     {
       "name": "Data Structures and Algorithms",
@@ -139,6 +223,20 @@
       "tags": [
         "C++17",
         "C"
+      ],
+      "metrics": [
+        {
+          "value": "11",
+          "label": "topics"
+        },
+        {
+          "value": "0.5 µs",
+          "label": "AVL op at 1M keys"
+        },
+        {
+          "value": "7.1k",
+          "label": "lines of C/C++"
+        }
       ]
     }
   ],
