@@ -103,12 +103,12 @@
           "label": "Lighthouse, mobile"
         },
         {
-          "value": "276",
-          "label": "automated tests"
+          "value": "303",
+          "label": "Node tests"
         },
         {
-          "value": "98",
-          "label": "API routes"
+          "value": "0",
+          "label": "oversold in 20 race rounds"
         }
       ]
     },
@@ -150,16 +150,16 @@
       ],
       "metrics": [
         {
+          "value": "2,981/s",
+          "label": "checkouts on Postgres"
+        },
+        {
+          "value": "0",
+          "label": "units oversold"
+        },
+        {
           "value": "58",
           "label": "SQL functions"
-        },
-        {
-          "value": "8",
-          "label": "triggers"
-        },
-        {
-          "value": "131 KB",
-          "label": "whole app, gzipped"
         }
       ]
     },
@@ -176,11 +176,11 @@
       "runLive": "https://desktop-k2o54k0.tail3a969c.ts.net/run?repo=Kairo-2081/LibraryManager",
       "metrics": [
         {
-          "value": "0.27 ms",
+          "value": "0.3 ms",
           "label": "chat p50, 49 users"
         },
         {
-          "value": "620k/s",
+          "value": "548k/s",
           "label": "chat deliveries"
         },
         {
@@ -206,7 +206,7 @@
           "label": "levels in 8 worlds"
         },
         {
-          "value": "97 fps",
+          "value": "99.9 fps",
           "label": "CPU only, no GPU"
         },
         {
@@ -230,8 +230,8 @@
           "label": "topics"
         },
         {
-          "value": "0.5 µs",
-          "label": "AVL op at 1M keys"
+          "value": "15%+",
+          "label": "faster finds than std::set"
         },
         {
           "value": "7.1k",
