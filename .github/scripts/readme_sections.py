@@ -343,6 +343,33 @@ def header(title, note):
     return panel(W, 92, body, f'{title.replace("*", "")}. {note.title()}', glow=(0.9, 0.5))
 
 
+METRIC_H = 70  # height a metrics row adds to a card
+
+
+def metrics_row(x, y, width, items, size=30):
+    """Measured numbers in a row: a big serif value over a small mono label, split by hairlines.
+    y is the top of the row. Each value can use *accent* like rich()."""
+    if not items:
+        return ""
+    col = width / len(items)
+    parts = [f'<line x1="{x}" y1="{y}" x2="{x + width:.1f}" y2="{y}" stroke="{LINE}"/>']
+    for i, m in enumerate(items):
+        cx = x + i * col + (14 if i else 0)
+        if i:
+            parts.append(f'<line x1="{x + i * col:.1f}" y1="{y + 14}" x2="{x + i * col:.1f}" y2="{y + 60}" stroke="{LINE}"/>')
+        vs = fit_rich(m["value"], size, col - 18, -0.4)
+        parts.append(rich(cx - 1, y + 40, m["value"], vs, TEXT, GREEN, -0.4))
+        label, ls = m["label"].upper(), 9.5
+        while measure(label, "geist-mono-500", ls, 0.9) > col - 20 and ls > 7.5:
+            ls -= 0.25
+        parts.append(t(cx, y + 58, label, "m", ls, MUTED, 0.9))
+    return "".join(parts)
+
+
+def metrics_text(items):
+    return " " + " ".join(f'{m["value"].replace("*", "")} {m["label"]}.' for m in items) if items else ""
+
+
 MIN_STARS = 3  # below this a count reads as "unused", so leave it off the card
 
 
@@ -351,12 +378,15 @@ def featured(c, stars, gif_b64):
     colors = c["languageColors"]
     lx = 44
     dl = wrap(f["description"], "geist-sans-500", 15, 410)
-    H = max(310, 186 + (len(dl) - 1) * 24 + 34 + 24 + 40)
+    mh = METRIC_H if f.get("metrics") else 0
+    H = max(310, 186 + (len(dl) - 1) * 24 + 34 + 24 + 40 + mh)
     body = [fade(t(lx, 66, f["kicker"], "m", 11, "#bc8cff", 1.8), 0)]
     nw = rich_width(f["name"], 54, -0.8)
     body.append(fade(rich(lx - 2, 122, f["name"], 54, TEXT, GREEN, -0.8) + star_badge(lx + nw + 16, 118, stars.get(f["repo"])), 0.06))
     body.append(fade(rich(lx, 154, "*" + f["tagline"] + "*", 21, TEXT, SUB), 0.1))
     body.append(fade("".join(t(lx, 186 + k * 24, line, "n", 15, BODY) for k, line in enumerate(dl)), 0.14))
+    if mh:
+        body.append(fade(metrics_row(lx, 186 + (len(dl) - 1) * 24 + 22, 410, f["metrics"], 28), 0.17))
     x, chips = lx, []
     for i, tag in enumerate(f["tags"]):
         s, w = chip(x, H - 64, tag.upper(), colors.get(f["language"]) if i == 0 else None)
@@ -369,7 +399,7 @@ def featured(c, stars, gif_b64):
                      f'<image x="{gx}" y="{gy}" width="{gw}" height="{gh}" preserveAspectRatio="xMidYMid slice" clip-path="url(#gif)" '
                      f'href="data:image/gif;base64,{gif_b64}"/>'
                      f'<rect x="{gx}" y="{gy}" width="{gw}" height="{gh}" rx="10" fill="none" stroke="#f0f6fc" stroke-opacity="0.12"/>', 0.25))
-    label = f'{f["name"]}: {f["tagline"]} {f["description"]}'
+    label = f'{f["name"]}: {f["tagline"]} {f["description"]}' + metrics_text(f.get("metrics"))
     return panel(W, H, "\n".join(body), label, glow=(0.3, 0.1))
 
 
@@ -386,7 +416,7 @@ def card_layout(p):
 
 def card_height(p):
     _, dl = card_layout(p)
-    return 54 + 36 + (len(dl) - 1) * 23 + 34 + 48 + 4
+    return 54 + 36 + (len(dl) - 1) * 23 + 34 + 48 + 4 + (METRIC_H if p.get("metrics") else 0)
 
 
 def project_card(p, colors, stars, height):
@@ -396,6 +426,8 @@ def project_card(p, colors, stars, height):
             star_badge(w - x0, 52, stars.get(p["repo"]), "end")]
     for k, line in enumerate(dl):
         body.append(t(x0, 92 + k * 23, line, "n", CARD_BODY, BODY))
+    if p.get("metrics"):
+        body.append(metrics_row(x0, 92 + (len(dl) - 1) * 23 + 22, w - 2 * x0, p["metrics"]))
     x, cy = x0, height - 48
     s, cw = chip(x, cy, p["language"].upper(), colors.get(p["language"], "#8b949e"))
     body.append(s)
@@ -414,7 +446,7 @@ def project_card(p, colors, stars, height):
         body.append(f'<rect x="{w - x0 - lw:.1f}" y="{cy}" width="{lw:.1f}" height="24" rx="12" fill="#2ea043" fill-opacity="0.12" stroke="#2ea043" stroke-opacity="0.5"/>'
                     f'<circle class="blink" cx="{w - x0 - lw + 13:.1f}" cy="{cy + 12}" r="3.5" fill="{GREEN}"/>'
                     + t(w - x0 - lw + 23, cy + 16, "LIVE", "m", 10.5, GREEN, 0.8))
-    label = f'{p["name"]}. {p["description"]} Built with {p["language"]}, {", ".join(p["tags"]).lower()}.' + (" Live site available." if p.get("live") else "") + (" Can be run live in the browser." if p.get("runLive") else "")
+    label = f'{p["name"]}. {p["description"]} Built with {p["language"]}, {", ".join(p["tags"]).lower()}.' + (" Live site available." if p.get("live") else "") + (" Can be run live in the browser." if p.get("runLive") else "") + metrics_text(p.get("metrics"))
     return panel(w, height, fade("".join(body), 0.05), label, glow=(0.95, 0.0))
 
 
