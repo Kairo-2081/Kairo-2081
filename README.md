@@ -57,6 +57,8 @@
   <a href="https://desktop-k2o54k0.tail3a969c.ts.net/run?repo=Kairo-2081/LibraryManager"><img src="assets/readme/btn-run-bookverse.svg" height="40" alt="Run BookVerse live in your browser" /></a>
 </p>
 
+<p align="center"><sub>Every number on these cards was measured, not estimated: <a href="docs/benchmarks.md">how each one was measured</a>.</sub></p>
+
 <p align="center">
   <img src="assets/readme/stack.svg" width="100%" alt="Stack. Languages: TypeScript, JavaScript, Python, Java, C++, C, SQL · PL/pgSQL, Bash, LaTeX. Frontend: React, Vite, Tailwind CSS, Radix UI, TanStack Query, React Router, Motion, Leaflet, JavaFX. Backend and Data: Node.js, Express, PostgreSQL, Supabase, Firebase, Zod, JWT, Sentry. AI and Testing: Gemini API, Groq, Playwright, JUnit, Lighthouse. Ship and Run: Docker, GitHub Actions, Vercel, Render, Capacitor, Electron, FFmpeg, Tailscale, Gradle." />
 </p>
