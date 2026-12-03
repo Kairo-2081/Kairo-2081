@@ -307,6 +307,25 @@ def button(link):
     return panel(w, h, body, f'{label.title()}: {link["url"].replace("mailto:", "")}', rx=12)
 
 
+def note_pill(n):
+    """One pill: the claim on the left, a green link-style call to action on the right."""
+    tw = measure(n["text"], "geist-mono-400", 11, 1.4)
+    cw = measure(n["cta"], "geist-mono-500", 11.5, 1.4)
+    w, h = int(20 + 16 + 12 + tw + 22 + 1 + 22 + cw + 10 + 9 + 20), 46
+    gauge = (f'<g transform="translate(20 15)"><path d="M2 12a6.5 6.5 0 0 1 12 0" fill="none" stroke="{GREEN}" stroke-width="1.5" stroke-linecap="round"/>'
+             f'<path d="M8 12l3.2-4.2" stroke="{GREEN}" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="12" r="1.4" fill="{GREEN}"/></g>')
+    x = 48
+    body = gauge + t(x, 27.5, n["text"], "h", 11, SUB, 1.4)
+    x += tw + 22
+    body += f'<line x1="{x:.1f}" y1="13" x2="{x:.1f}" y2="33" stroke="{LINE}"/>'
+    x += 22
+    body += t(x, 27.5, n["cta"], "m", 11.5, GREEN, 1.4)
+    x += cw + 10
+    body += f'<g transform="translate({x:.1f} 19)">{ARROW.format(c=GREEN)}</g>'
+    label = f'{n["text"].capitalize()}. {n["cta"].capitalize()}.'
+    return panel(w, h, fade(body, 0.1), label, rx=12)
+
+
 def section_title(y, title, note=None):
     s = rich(42, y, title, 42, TEXT, GREEN, -0.6)
     if note:
@@ -549,6 +568,8 @@ def build(data=None):
         "stats-header.svg": header("*Stats*", "UPDATED EVERY NIGHT"),
         "recognition.svg": recognition(c),
     }
+    if c.get("measuredNote"):
+        files["measured-note.svg"] = note_pill(c["measuredNote"])
     for link in c["links"] + c.get("liveLinks", []):
         files[f'btn-{link["id"]}.svg'] = button(link)
     ps = c["projects"]
