@@ -487,5 +487,10 @@
       "Every dying star leaves behind the light",
       "for *new ones* to exist."
     ]
+  },
+  "measuredNote": {
+    "text": "EVERY NUMBER ON THESE CARDS WAS MEASURED, NOT ESTIMATED",
+    "cta": "HOW EACH WAS MEASURED",
+    "url": "docs/benchmarks.md"
   }
 }
