@@ -512,5 +512,29 @@
     "text": "EVERY NUMBER ON THESE CARDS WAS MEASURED, NOT ESTIMATED",
     "cta": "HOW EACH WAS MEASURED",
     "url": "docs/benchmarks.md"
-  }
+  },
+  "orgLinks": [
+    {
+      "id": "org-buet",
+      "label": "BUET.AC.BD",
+      "url": "https://www.buet.ac.bd",
+      "name": "BUET",
+      "logo": {
+        "file": "buet",
+        "w": 22,
+        "h": 22
+      }
+    },
+    {
+      "id": "org-achieve",
+      "label": "ACHIEVEACS.COM",
+      "url": "https://www.achieveacs.com",
+      "name": "Achieve",
+      "logo": {
+        "file": "achieve",
+        "w": 66,
+        "h": 18
+      }
+    }
+  ]
 }

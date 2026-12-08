@@ -314,6 +314,18 @@ def button(link):
     return panel(w, h, body, f'{label.title()}: {link["url"].replace("mailto:", "")}', rx=12)
 
 
+def org_button(o):
+    """Logo + web address + arrow; the whole image links to the organisation's site."""
+    lw, lh = o["logo"]["w"], o["logo"]["h"]
+    tw = measure(o["label"], "geist-mono-500", 11.5, 1.4)
+    w, h = int(18 + lw + 12 + tw + 10 + 9 + 18), 46
+    body = logo_image(o["logo"], 18, (h - lh) / 2)
+    x = 18 + lw + 12
+    body += t(x, 27.5, o["label"], "m", 11.5, SUB, 1.4)
+    body += f'<g transform="translate({x + tw + 10:.1f} 19)">{ARROW.format(c=MUTED)}</g>'
+    return panel(w, h, fade(body, 0.1), f'{o["name"]} website: {o["url"]}', rx=12)
+
+
 def note_pill(n):
     """One pill: the claim on the left, a green link-style call to action on the right."""
     tw = measure(n["text"], "geist-mono-400", 11, 1.4)
@@ -580,6 +592,8 @@ def build(data=None):
         "stats-header.svg": header("*Stats*", "UPDATED EVERY NIGHT"),
         "recognition.svg": recognition(c),
     }
+    for o in c.get("orgLinks", []):
+        files[f'{o["id"]}.svg'] = org_button(o)
     if c.get("measuredNote"):
         files["measured-note.svg"] = note_pill(c["measuredNote"])
     for link in c["links"] + c.get("liveLinks", []):
