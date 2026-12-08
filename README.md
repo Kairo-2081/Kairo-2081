@@ -25,6 +25,11 @@
 </p>
 
 <p align="center">
+  <a href="https://www.buet.ac.bd"><img src="assets/readme/org-buet.svg" height="40" alt="BUET website" /></a>
+  <a href="https://www.achieveacs.com"><img src="assets/readme/org-achieve.svg" height="40" alt="Achieve website" /></a>
+</p>
+
+<p align="center">
   <img src="assets/readme/projects-header.svg" width="100%" alt="Projects" />
 </p>
 

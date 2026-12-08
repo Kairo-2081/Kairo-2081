@@ -129,6 +129,13 @@ def star_badge(x, y, n, anchor="start"):
     return f'<polygon points="{pts}" fill="#d29922"/>' + t(sx + 18, y, label, "m", 12, MUTED, 0.6)
 
 
+def logo_image(logo, x, y):
+    """An organisation's logo (WebP in .github/readme/logos), embedded so it shows inside the image."""
+    data = (SRC / "logos" / f'{logo["file"]}.webp').read_bytes()
+    return (f'<image x="{x:.1f}" y="{y:.1f}" width="{logo["w"]}" height="{logo["h"]}" '
+            f'href="data:image/webp;base64,{base64.b64encode(data).decode()}"/>')
+
+
 def fade(body, delay):
     return f'<g class="f" style="animation-delay:{delay:.2f}s">{body}</g>'
 
@@ -307,6 +314,18 @@ def button(link):
     return panel(w, h, body, f'{label.title()}: {link["url"].replace("mailto:", "")}', rx=12)
 
 
+def org_button(o):
+    """Logo + web address + arrow; the whole image links to the organisation's site."""
+    lw, lh = o["logo"]["w"], o["logo"]["h"]
+    tw = measure(o["label"], "geist-mono-500", 11.5, 1.4)
+    w, h = int(18 + lw + 12 + tw + 10 + 9 + 18), 46
+    body = logo_image(o["logo"], 18, (h - lh) / 2)
+    x = 18 + lw + 12
+    body += t(x, 27.5, o["label"], "m", 11.5, SUB, 1.4)
+    body += f'<g transform="translate({x + tw + 10:.1f} 19)">{ARROW.format(c=MUTED)}</g>'
+    return panel(w, h, fade(body, 0.1), f'{o["name"]} website: {o["url"]}', rx=12)
+
+
 def note_pill(n):
     """One pill: the claim on the left, a green link-style call to action on the right."""
     tw = measure(n["text"], "geist-mono-400", 11, 1.4)
@@ -346,12 +365,14 @@ def now(c):
         ty = y + 44
         size = fit_rich(r["title"], 27, cw)
         parts.append(t(44, ty - 5, r["label"], "m", 11, MUTED, 1.6))
+        if r.get("logo"):
+            parts.append(logo_image(r["logo"], 44, ty + 12))
         parts.append(rich(cx, ty, r["title"], size, TEXT, SUB, -0.2))
         dl = wrap(r["detail"], "geist-sans-500", 15.5, cw)
         for k, line in enumerate(dl):
             parts.append(t(cx, ty + 30 + k * 24, line, "n", 15.5, BODY))
         body.append(fade("".join(parts), 0.16 + i * 0.1))
-        y = ty + 30 + (len(dl) - 1) * 24 + 30
+        y = max(ty + 30 + (len(dl) - 1) * 24 + 30, ty + 12 + (r["logo"]["h"] if r.get("logo") else 0) + 22)
     H = y + 12
     label = "Now. " + " ".join(f'{r["label"].title()}: {r["title"].replace("*", "")}. {r["detail"]}' for r in n["rows"]) + f' {n["status"].title()}.'
     return panel(W, H, "\n".join(body), label, glow=(0.9, 0.1))
@@ -506,7 +527,10 @@ def recognition(c):
         parts.append(f'<path d="M{x + 4:.1f} 118l4 4-4 4-4-4z" fill="#d29922"/>' + t(x + 16, 126, a["kind"], "m", 10.5, "#d29922", 1.6))
         bw = rich_width(a["big"], 58, -0.8)
         parts.append(rich(x - 2, 182, a["big"], 58, TEXT, GREEN, -0.8) + t(x + bw + 10, 182, a["small"], "n", 15, FAINT))
-        parts.append(t(x, 214, a["title"], "s", 16.5, TEXT, -0.2))
+        if a.get("logo"):
+            parts.append(logo_image(a["logo"], x, 214 - a["logo"]["h"] + 5) + t(x + a["logo"]["w"] + 9, 214, a["title"], "s", 16.5, TEXT, -0.2))
+        else:
+            parts.append(t(x, 214, a["title"], "s", 16.5, TEXT, -0.2))
         for k, line in enumerate(wrap(a["detail"], "geist-sans-500", 14, colw - 40)):
             parts.append(t(x, 238 + k * 21, line, "n", 14, BODY))
         body.append(fade("".join(parts), 0.1 + i * 0.1))
@@ -568,6 +592,8 @@ def build(data=None):
         "stats-header.svg": header("*Stats*", "UPDATED EVERY NIGHT"),
         "recognition.svg": recognition(c),
     }
+    for o in c.get("orgLinks", []):
+        files[f'{o["id"]}.svg'] = org_button(o)
     if c.get("measuredNote"):
         files["measured-note.svg"] = note_pill(c["measuredNote"])
     for link in c["links"] + c.get("liveLinks", []):
