@@ -42,12 +42,22 @@
       {
         "label": "STUDYING",
         "title": "B.Sc. in CSE *at* BUET",
-        "detail": "2nd year, class of 2029."
+        "detail": "2nd year, class of 2029.",
+        "logo": {
+          "file": "buet",
+          "w": 40,
+          "h": 40
+        }
       },
       {
         "label": "TEACHING",
         "title": "Instructor & question setter *at* Achieve EdTech",
-        "detail": "Problem-solving masterclasses and Maths/Physics assessments for engineering admission."
+        "detail": "Problem-solving masterclasses and Maths/Physics assessments for engineering admission.",
+        "logo": {
+          "file": "achieve",
+          "w": 96,
+          "h": 26
+        }
       },
       {
         "label": "MENTORING",
@@ -433,14 +443,24 @@
       "big": "Top 8",
       "small": "/ 25 teams",
       "title": "BUET ME Mechathon",
-      "detail": "NASA space debris removal problem"
+      "detail": "NASA space debris removal problem",
+      "logo": {
+        "file": "buet",
+        "w": 24,
+        "h": 24
+      }
     },
     {
       "kind": "GRAND FINALIST",
       "big": "Top 8",
       "small": "/ 20 teams",
       "title": "BUET CSE Hackathon",
-      "detail": "Cross-university student networking platform"
+      "detail": "Cross-university student networking platform",
+      "logo": {
+        "file": "buet",
+        "w": 24,
+        "h": 24
+      }
     },
     {
       "kind": "DIVISIONAL",
