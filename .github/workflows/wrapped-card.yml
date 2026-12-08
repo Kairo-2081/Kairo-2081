@@ -45,7 +45,7 @@ jobs:
       # Committed as github-actions[bot] so these updates never count as your contributions.
       - name: Commit if changed
         run: |
-          FILES="gitshine-wrapped.svg all-time-graph.svg assets/readme"
+          FILES="gitshine-wrapped.svg all-time-graph.svg assets/readme README.md"
           if [ -z "$(git status --porcelain -- $FILES)" ]; then
             echo "Nothing changed."
             exit 0

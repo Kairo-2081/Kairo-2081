@@ -20,14 +20,9 @@
   <img src="assets/readme/quote.svg" width="100%" alt="Every dying star leaves behind the light for new ones to exist." />
 </p>
 
-<p align="center">
-  <img src="assets/readme/now.svg" width="100%" alt="Now. Studying B.Sc. in CSE at BUET, 2nd year, class of 2029. Instructor and question setter at Achieve EdTech: problem-solving masterclasses and Maths/Physics assessments for engineering admission. Independent tutor and mentor since 2025. Open to internships, hackathons and full-stack roles." />
-</p>
-
-<p align="center">
-  <a href="https://www.buet.ac.bd"><img src="assets/readme/org-buet.svg" height="40" alt="BUET website" /></a>
-  <a href="https://www.achieveacs.com"><img src="assets/readme/org-achieve.svg" height="40" alt="Achieve website" /></a>
-</p>
+<!-- now:start -->
+<p align="center"><img src="assets/readme/now-top.svg" width="100%" alt="Now. Open To Internships · Hackathons · Full-Stack Roles." /><br><a href="https://www.buet.ac.bd"><img src="assets/readme/now-row1-logo.svg" width="20.921%" alt="BUET website" /></a><img src="assets/readme/now-row1-text.svg" width="79.079%" alt="Studying: B.Sc. in CSE at BUET. 2nd year, class of 2029." /><br><a href="https://www.achieveacs.com"><img src="assets/readme/now-row2-logo.svg" width="20.921%" alt="Achieve website" /></a><img src="assets/readme/now-row2-text.svg" width="79.079%" alt="Teaching: Instructor &amp; question setter at Achieve EdTech. Problem-solving masterclasses and Maths/Physics assessments for engineering admission." /><br><img src="assets/readme/now-row3-logo.svg" width="20.921%" alt="Mentoring" /><img src="assets/readme/now-row3-text.svg" width="79.079%" alt="Mentoring: Independent tutor &amp; mentor since 2025. SSC science, admission candidates, and a first-year CS course for a UCLA student." /></p>
+<!-- now:end -->
 
 <p align="center">
   <img src="assets/readme/projects-header.svg" width="100%" alt="Projects" />
