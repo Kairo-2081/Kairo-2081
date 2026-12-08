@@ -46,7 +46,9 @@
         "logo": {
           "file": "buet",
           "w": 40,
-          "h": 40
+          "h": 40,
+          "url": "https://www.buet.ac.bd",
+          "name": "BUET"
         }
       },
       {
@@ -56,7 +58,9 @@
         "logo": {
           "file": "achieve",
           "w": 96,
-          "h": 26
+          "h": 26,
+          "url": "https://www.achieveacs.com",
+          "name": "Achieve"
         }
       },
       {
@@ -512,29 +516,5 @@
     "text": "EVERY NUMBER ON THESE CARDS WAS MEASURED, NOT ESTIMATED",
     "cta": "HOW EACH WAS MEASURED",
     "url": "docs/benchmarks.md"
-  },
-  "orgLinks": [
-    {
-      "id": "org-buet",
-      "label": "BUET.AC.BD",
-      "url": "https://www.buet.ac.bd",
-      "name": "BUET",
-      "logo": {
-        "file": "buet",
-        "w": 22,
-        "h": 22
-      }
-    },
-    {
-      "id": "org-achieve",
-      "label": "ACHIEVEACS.COM",
-      "url": "https://www.achieveacs.com",
-      "name": "Achieve",
-      "logo": {
-        "file": "achieve",
-        "w": 66,
-        "h": 18
-      }
-    }
-  ]
+  }
 }

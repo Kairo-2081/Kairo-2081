@@ -378,6 +378,75 @@ def now(c):
     return panel(W, H, "\n".join(body), label, glow=(0.9, 0.1))
 
 
+NOW_LEFT = 200  # width of the label + logo column, cut out so each logo can carry its own link
+
+
+def crop(svg, x, y, w, h):
+    """The same drawing seen through a window: one piece of a panel.
+
+    Embedded images (logos) that fall outside the window are dropped to keep the file small.
+    """
+    def keep(m):
+        ix, iy, iw, ih = (float(m.group(k)) for k in (1, 2, 3, 4))
+        return m.group(0) if (ix < x + w and ix + iw > x and iy < y + h and iy + ih > y) else ""
+    svg = re.sub(r'<image x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*/>', keep, svg)
+
+    def keep_text(m):  # text that starts well outside the window can't reach into it
+        tx, ty = float(m.group(1)), float(m.group(2))
+        anchor_end = 'text-anchor="end"' in m.group(0)
+        inside_x = (x - 150 <= tx < x + w) if not anchor_end else (x < tx <= x + w + 150)
+        fs = float((re.search(r'font-size="([\d.]+)"', m.group(0)) or [0, 16])[1])
+        inside_y = ty > y and ty - 0.8 * fs < y + h  # baseline below the top edge, cap height above the bottom
+        return m.group(0) if inside_x and inside_y else ""
+    svg = re.sub(r'<text x="([\d.-]+)" y="([\d.-]+)"[^>]*>.*?</text>', keep_text, svg, flags=re.S)
+    used = {tok for cls in re.findall(r'class="([^"]+)"', svg.split("</style>", 1)[1]) for tok in cls.split()}
+    wanted = {f'font-family:"{fam}";font-weight:{wt};font-style:{st}' for k, (fam, _, wt, st) in FONT_FILES.items() if k in used}
+    svg = re.sub(r'@font-face\{(font-family:"[^"]+";font-weight:\d+;font-style:\w+);src:[^}]*\}',
+                 lambda m: m.group(0) if m.group(1) in wanted else "", svg)
+    return re.sub(r'(<svg[^>]*?) width="[\d.]+" height="[\d.]+" viewBox="[^"]*"',
+                  lambda m: f'{m.group(1)} width="{w:g}" height="{h:g}" viewBox="{x:g} {y:g} {w:g} {h:g}"', svg, count=1)
+
+
+def now_pieces(c, svg):
+    """Cut the Now panel into a header and, per row, a logo cell and a text cell.
+
+    GitHub allows one link per image, so this is what lets each logo link to its
+    organisation. Returns {file: svg} and the README markup that reassembles them.
+    """
+    n = c["now"]
+    H = float(re.search(r'<svg[^>]* height="([\d.]+)"', svg).group(1))
+    lines = sorted({float(y) for y in re.findall(r'<line x1="44" y1="([\d.]+)" x2="%d"' % (W - 44), svg)})
+    cuts = [y + 1 for y in lines] + [H]          # cut just below each divider so it stays whole
+    files = {"now-top.svg": crop(svg, 0, 0, W, cuts[0])}
+    lp, rp = f"{100 * NOW_LEFT / W:.3f}%", f"{100 * (W - NOW_LEFT) / W:.3f}%"
+    rows = []
+    for i, r in enumerate(n["rows"]):
+        y0, y1 = cuts[i], cuts[i + 1]
+        lf, rf = f"now-row{i + 1}-logo.svg", f"now-row{i + 1}-text.svg"
+        files[lf] = crop(svg, 0, y0, NOW_LEFT, y1 - y0)
+        files[rf] = crop(svg, NOW_LEFT, y0, W - NOW_LEFT, y1 - y0)
+        logo = r.get("logo") or {}
+        left = f'<img src="assets/readme/{lf}" width="{lp}" alt="{esc(logo.get("name", r["label"].title()))}{" website" if logo.get("url") else ""}" />'
+        if logo.get("url"):
+            left = f'<a href="{logo["url"]}">{left}</a>'
+        text = esc(f'{r["label"].title()}: {r["title"].replace("*", "")}. {r["detail"]}')
+        rows.append(f'{left}<img src="assets/readme/{rf}" width="{rp}" alt="{text}" />')
+    top = f'<img src="assets/readme/now-top.svg" width="100%" alt="Now. {esc(n["status"].title())}." />'
+    # No whitespace between the images: any space would show as a gap between the pieces.
+    markup = '<p align="center">' + top + "<br>" + "<br>".join(rows) + "</p>"
+    return files, markup
+
+
+def write_readme_block(name, markup):
+    """Replace the README between <!-- name:start --> and <!-- name:end -->."""
+    readme = ROOT / "README.md"
+    text = readme.read_text(encoding="utf-8")
+    pat = re.compile(rf"<!-- {name}:start -->.*?<!-- {name}:end -->", re.S)
+    if pat.search(text):
+        block = f"<!-- {name}:start -->\n{markup}\n<!-- {name}:end -->"
+        readme.write_text(pat.sub(lambda m: block, text), encoding="utf-8")
+
+
 def header(title, note):
     body = fade(section_title(62, title, note), 0)
     return panel(W, 92, body, f'{title.replace("*", "")}. {note.title()}', glow=(0.9, 0.5))
@@ -592,6 +661,8 @@ def build(data=None):
         "stats-header.svg": header("*Stats*", "UPDATED EVERY NIGHT"),
         "recognition.svg": recognition(c),
     }
+    pieces, now_markup = now_pieces(c, files["now.svg"])
+    files.update(pieces)
     for o in c.get("orgLinks", []):
         files[f'{o["id"]}.svg'] = org_button(o)
     if c.get("measuredNote"):
@@ -606,6 +677,7 @@ def build(data=None):
             files[f'project-{p["repo"].lower().replace(".", "")}.svg'] = project_card(p, c["languageColors"], stars, hgt)
     for name, svg in files.items():
         (OUT / name).write_text(svg, encoding="utf-8")
+    write_readme_block("now", now_markup)
     print(f"Wrote {len(files)} section images to {OUT.relative_to(ROOT)}")
     return files
 
